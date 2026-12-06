@@ -53,6 +53,7 @@ class CarLayoutTest {
         assertThat(CarLayout.feedUsesLargeSpacing).isFalse()
         assertThat(CarLayout.partialRows(setOf(6, 7))).containsExactly(6, 7)
         assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(14.dp)
+        assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(0.dp)
         assertThat(CarLayout.tileShowsExtras).isTrue()
     }
 
@@ -78,6 +79,19 @@ class CarLayoutTest {
             assertThat(CarLayout.collapseIconSize(32.dp)).isEqualTo(48.dp)
             assertThat(CarLayout.iconButtonModifier()).isNotSameInstanceAs(Modifier)
             assertThat(CarLayout.iconSize(24.dp)).isEqualTo(32.dp)
+        } finally {
+            setCar(wasCar)
+        }
+    }
+
+    @Test
+    fun `on the car the seek bar is easy to grab and clear of the screen edge`() {
+        val wasCar = CarDisplay.isCar
+        setCar(true)
+        try {
+            assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(40.dp)
+            assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(CarLayout.EdgeClearance)
+            assertThat(CarLayout.seekbarEdgePadding(24.dp)).isEqualTo(24.dp)
         } finally {
             setCar(wasCar)
         }

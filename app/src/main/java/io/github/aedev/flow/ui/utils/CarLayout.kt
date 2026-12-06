@@ -24,6 +24,9 @@ object CarLayout {
      */
     val EdgeInset = 12.dp
 
+    /** The C6 rule itself: no touch target closer than this to the left or right window edge. */
+    val EdgeClearance = 16.dp
+
     /** The most video tiles a car row takes. 3 matches Nuvio's video-shaped cards; 4 is one number away. */
     const val FEED_COLUMNS = 3
 
@@ -43,7 +46,7 @@ object CarLayout {
     private val OverlayIconSize = IconSize
     private val CollapseIconSize = 48.dp
     private val NavIconSize = 32.dp
-    private val SeekTouchStrip = 24.dp
+    private val SeekTouchStrip = 40.dp
     private val SeekTrackRest = 7.dp
     private val SeekTrackActive = 12.dp
 
@@ -53,6 +56,13 @@ object CarLayout {
 
     /** The parent's horizontal padding, plus [EdgeInset] on the car. */
     fun edgePadding(parent: Dp): Dp = if (CarDisplay.isCar) parent + EdgeInset else parent
+
+    /**
+     * The seek bar under the in-page video has no padding of its own (the parent draws it edge to
+     * edge by default), so on the car it keeps at least [EdgeClearance] from each side. A larger
+     * padding chosen in the player settings still wins.
+     */
+    fun seekbarEdgePadding(parent: Dp): Dp = if (CarDisplay.isCar) maxOf(parent, EdgeClearance) else parent
 
     fun feedColumns(parent: Int): Int = if (CarDisplay.isCar) FEED_COLUMNS else parent
 

@@ -155,7 +155,7 @@ internal fun PlayerControlsOverlay(
                 if (isLandscapeFullscreen) {
                     maxOf(fullscreenSeekbarHorizontalPaddingDp.dp, cutoutHorizontalPadding)
                 } else {
-                    portraitSeekbarHorizontalPaddingDp.dp
+                    CarLayout.seekbarEdgePadding(portraitSeekbarHorizontalPaddingDp.dp) // AAOS C6
                 },
             label = "seekbarHorizontalPadding",
         )
