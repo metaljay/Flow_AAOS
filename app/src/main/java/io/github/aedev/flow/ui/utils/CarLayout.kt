@@ -2,6 +2,7 @@ package io.github.aedev.flow.ui.utils
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.ui.components.FeedGridLayout
 import io.github.aedev.flow.utils.CarDisplay
 
@@ -35,7 +37,13 @@ object CarLayout {
 
     private const val TILE_TITLE_LINES = 2
     private val TileDetailsTopPadding = 8.dp
-    private val CardInset = 8.dp
+
+    /** Tile sizes matched to YouTube for cars' 3-a-row grid (2026-12-06): 18 px titles, 16 px detail line, 22 px gaps. */
+    private val TileTitleSize = 12.sp
+    private val TileTitleLineHeight = 16.sp
+    private val TileDetailSize = 10.5.sp
+    private val TileDetailLineHeight = 14.sp
+    private val CardInset = 7.5.dp
     private val PlayPauseButtonSize = 103.dp
     private val PlayPauseIconSize = 103.dp
     private val SkipButtonSize = 84.dp
@@ -74,8 +82,27 @@ object CarLayout {
         parent: Dp,
     ): Dp = if (CarDisplay.isCar && !feed.isCompact) feed.cardWidth else parent
 
-    /** The car's grids use the parent's wide-window margin (24 dp) and row gap instead of its medium ones. */
+    /** The car's grids use the parent's wide-window row gap instead of its medium one. */
     val feedUsesLargeSpacing: Boolean get() = CarDisplay.isCar
+
+    /** Screen edge to the first thumbnail: as close as the C6 rule allows (YouTube for cars sits about as close). */
+    fun feedMargin(parent: Dp): Dp = if (CarDisplay.isCar) EdgeClearance else parent
+
+    /**
+     * On the car a tile is tapped on its picture and text only, not on the inset around them, so the
+     * tap area of a first-column tile starts at [feedMargin], clear of the screen edge (C6).
+     */
+    val tileTapInsideInset: Boolean get() = CarDisplay.isCar
+
+    /**
+     * A full-width row in a feed grid (list-view videos, playlists, the Continue Watching header) is
+     * drawn in by one card [inset] before its tap area on the car, so it too stays [EdgeClearance]
+     * from both screen edges with the grid's narrow [feedMargin].
+     */
+    fun rowTapInset(inset: Dp): Modifier = if (CarDisplay.isCar) Modifier.padding(horizontal = inset) else Modifier
+
+    /** The start inset a list-view video row keeps inside its tap area: none on the car, where [rowTapInset] has it. */
+    fun rowInnerStartInset(parent: Dp): Dp = if (CarDisplay.isCar) 0.dp else parent
 
     /** The car keeps every short last run as tiles; the parent turns it into wide list rows. */
     fun partialRows(parent: Set<Int>): Set<Int> = if (CarDisplay.isCar) emptySet() else parent
@@ -90,11 +117,20 @@ object CarLayout {
 
     fun tileDetailLines(parent: Int): Int = if (CarDisplay.isCar) 1 else parent
 
-    /** A step smaller than the parent's tile title, so two lines fit under the thumbnail. */
+    /** Smaller than the parent's tile title, so two lines fit under the thumbnail: 18 px on screen, like YouTube for cars. */
     @Composable
-    fun tileTitleStyle(parent: TextStyle): TextStyle = if (CarDisplay.isCar) MaterialTheme.typography.titleSmall else parent
+    fun tileTitleStyle(parent: TextStyle): TextStyle =
+        if (CarDisplay.isCar) {
+            MaterialTheme.typography.titleSmall.copy(fontSize = TileTitleSize, lineHeight = TileTitleLineHeight)
+        } else {
+            parent
+        }
 
-    /** The card's side inset: two of them are the gap between tiles, so the car's 16 dp gap is 8 dp each. */
+    /** The grey views and age line: 16 px on screen, like YouTube for cars. */
+    fun tileDetailStyle(parent: TextStyle): TextStyle =
+        if (CarDisplay.isCar) parent.copy(fontSize = TileDetailSize, lineHeight = TileDetailLineHeight) else parent
+
+    /** The card's side inset: two of them are the gap between tiles, so the car's 15 dp gap (22 px) is 7.5 dp each. */
     fun cardInset(parent: Dp): Dp = if (CarDisplay.isCar) CardInset else parent
 
     fun tileDetailsTopPadding(parent: Dp): Dp = if (CarDisplay.isCar) TileDetailsTopPadding else parent

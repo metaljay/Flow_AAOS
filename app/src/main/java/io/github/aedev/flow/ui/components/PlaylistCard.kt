@@ -45,7 +45,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.model.Playlist
 import io.github.aedev.flow.data.model.PlaylistInfo
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
+import io.github.aedev.flow.ui.components.shared.card.VideoCardDefaults
 import io.github.aedev.flow.ui.components.shared.thumbnailUrlOrNull
+import io.github.aedev.flow.ui.utils.CarLayout
 import io.github.aedev.flow.utils.ThumbnailUrlResolver
 
 private val RowHorizontalPadding = 12.dp
@@ -156,6 +158,7 @@ private fun PlaylistCardContent(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(CarLayout.rowTapInset(VideoCardDefaults.Inset)) // AAOS C6
                 .clickable(onClick = onClick)
                 .padding(vertical = 4.dp)
                 .then(

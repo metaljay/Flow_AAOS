@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.data.model.Video
 import io.github.aedev.flow.ui.components.shared.videoMetadataLine
+import io.github.aedev.flow.ui.utils.CarLayout
 
 /** Thumbnail on the left, details on the right: lists, side panes and search rows. */
 @Composable
@@ -39,9 +40,10 @@ internal fun VideoCardRow(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(CarLayout.rowTapInset(VideoCardDefaults.Inset)) // AAOS C6
                 .videoCardClickable(state, onClick)
                 .padding(
-                    start = VideoCardDefaults.Inset,
+                    start = CarLayout.rowInnerStartInset(VideoCardDefaults.Inset), // AAOS C6
                     top = VideoCardDefaults.RowVerticalPadding,
                     bottom = VideoCardDefaults.RowVerticalPadding,
                 ),
