@@ -1,7 +1,9 @@
 package io.github.aedev.flow.ui.utils
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.player.BackgroundPlaybackPolicy
 import io.github.aedev.flow.ui.components.feedGridLayoutFor
@@ -54,6 +56,12 @@ class CarLayoutTest {
         assertThat(CarLayout.partialRows(setOf(6, 7))).containsExactly(6, 7)
         assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(14.dp)
         assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(0.dp)
+        assertThat(CarLayout.feedMargin(24.dp)).isEqualTo(24.dp)
+        assertThat(CarLayout.tileTapInsideInset).isFalse()
+        assertThat(CarLayout.rowTapInset(12.dp)).isSameInstanceAs(Modifier)
+        assertThat(CarLayout.rowInnerStartInset(12.dp)).isEqualTo(12.dp)
+        val detail = TextStyle(fontSize = 12.sp)
+        assertThat(CarLayout.tileDetailStyle(detail)).isSameInstanceAs(detail)
         assertThat(CarLayout.tileShowsExtras).isTrue()
     }
 
@@ -92,6 +100,22 @@ class CarLayoutTest {
             assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(40.dp)
             assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(CarLayout.EdgeClearance)
             assertThat(CarLayout.seekbarEdgePadding(24.dp)).isEqualTo(24.dp)
+        } finally {
+            setCar(wasCar)
+        }
+    }
+
+    @Test
+    fun `on the car the grid matches YouTube's spacing and keeps taps clear of the edge`() {
+        val wasCar = CarDisplay.isCar
+        setCar(true)
+        try {
+            assertThat(CarLayout.feedMargin(24.dp)).isEqualTo(CarLayout.EdgeClearance)
+            assertThat(CarLayout.cardInset(12.dp)).isEqualTo(7.5.dp)
+            assertThat(CarLayout.tileTapInsideInset).isTrue()
+            assertThat(CarLayout.rowTapInset(7.5.dp)).isNotSameInstanceAs(Modifier)
+            assertThat(CarLayout.rowInnerStartInset(7.5.dp)).isEqualTo(0.dp)
+            assertThat(CarLayout.tileDetailStyle(TextStyle(fontSize = 12.sp)).fontSize).isEqualTo(10.5.sp)
         } finally {
             setCar(wasCar)
         }

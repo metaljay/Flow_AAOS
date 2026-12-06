@@ -37,13 +37,16 @@ internal fun VideoCardStacked(
     val cardPreferences = LocalVideoCardPreferences.current
     val actions = LocalVideoCardActions.current
     val detailsTopPadding = CarLayout.tileDetailsTopPadding(12.dp) // AAOS C5
+    val inset = if (useInternalPadding) Modifier.padding(horizontal = VideoCardDefaults.Inset) else Modifier
+    val tapInsideInset = CarLayout.tileTapInsideInset // AAOS C6
 
     Column(
         modifier =
             modifier
                 .fillMaxWidth()
+                .then(if (tapInsideInset) inset else Modifier) // AAOS C6
                 .videoCardClickable(state, onClick)
-                .then(if (useInternalPadding) Modifier.padding(horizontal = VideoCardDefaults.Inset) else Modifier),
+                .then(if (tapInsideInset) Modifier else inset), // AAOS C6
     ) {
         VideoCardThumbnail(
             state = state,
@@ -102,7 +105,7 @@ internal fun VideoCardStacked(
                             channelName = state.channelName,
                             includeChannel = CarLayout.tileDetailIncludesChannel(showChannel), // AAOS C5
                         ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = CarLayout.tileDetailStyle(MaterialTheme.typography.bodySmall), // AAOS C5
                     color =
                         if (video.isUpcoming) {
                             MaterialTheme.colorScheme.primary

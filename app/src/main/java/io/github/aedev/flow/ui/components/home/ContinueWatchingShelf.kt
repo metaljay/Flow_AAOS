@@ -42,6 +42,7 @@ import io.github.aedev.flow.data.repository.VideoCollaboratorResolver
 import io.github.aedev.flow.ui.components.shared.MediaTextBadge
 import io.github.aedev.flow.ui.components.shared.VideoThumbnailImage
 import io.github.aedev.flow.ui.components.shared.WatchProgressBar
+import io.github.aedev.flow.ui.components.shared.card.VideoCardDefaults
 import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorChannelDisplayName
 import io.github.aedev.flow.ui.components.shared.dpadFocusGroup
 import io.github.aedev.flow.ui.components.shared.focusLift
@@ -50,6 +51,7 @@ import io.github.aedev.flow.ui.components.shared.pressScale
 import io.github.aedev.flow.ui.components.shared.quickactions.VideoQuickActionsBottomSheet
 import io.github.aedev.flow.ui.components.shared.skipDpadFocus
 import io.github.aedev.flow.ui.components.shared.thumbnailGradientOverlay
+import io.github.aedev.flow.ui.utils.CarLayout
 
 object ContinueWatchingShelfDefaults {
     val CardWidth: Dp = 350.dp
@@ -75,6 +77,7 @@ fun ContinueWatchingShelf(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(CarLayout.rowTapInset(VideoCardDefaults.Inset)) // AAOS C6
                     .then(if (onSeeAllClick != null) Modifier.clickable(onClick = onSeeAllClick) else Modifier)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -86,7 +86,7 @@ fun feedGridLayoutFor(
             isCompact -> CompactWindowSpacing
             else -> WideWindowSpacing
         }
-    val contentPadding = (spacing.margin - VideoCardDefaults.Inset).coerceAtLeast(0.dp)
+    val contentPadding = (CarLayout.feedMargin(spacing.margin) - VideoCardDefaults.Inset).coerceAtLeast(0.dp) // AAOS C5
     val availableWidth = (maxWidth - contentPadding * 2).coerceAtLeast(0.dp)
     val autoColumns = if (isCompact) 1 else adaptiveColumnsFor(availableWidth, minCellWidth)
     val automaticColumns = cappedColumns(availableWidth, autoColumns, maxAutoColumns)
