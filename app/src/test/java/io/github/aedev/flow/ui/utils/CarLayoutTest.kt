@@ -1,12 +1,14 @@
 package io.github.aedev.flow.ui.utils
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.common.truth.Truth.assertThat
 import io.github.aedev.flow.player.BackgroundPlaybackPolicy
 import io.github.aedev.flow.ui.components.feedGridLayoutFor
+import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.utils.CarDisplay
 import org.junit.Test
 
@@ -56,6 +58,10 @@ class CarLayoutTest {
         assertThat(CarLayout.partialRows(setOf(6, 7))).containsExactly(6, 7)
         assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(14.dp)
         assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(0.dp)
+        assertThat(CarLayout.seekLineAtStripBottom(true)).isTrue()
+        assertThat(CarLayout.seekThumbRestScale(true, 0f)).isEqualTo(0f)
+        assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 0f)).isEqualTo(0.24f)
+        assertThat(CarLayout.seekTrackOverVideo(true, Color.Gray, 0.4f)).isEqualTo(Color.Gray)
         assertThat(CarLayout.feedMargin(24.dp)).isEqualTo(24.dp)
         assertThat(CarLayout.tileTapInsideInset).isFalse()
         assertThat(CarLayout.rowTapInset(12.dp)).isSameInstanceAs(Modifier)
@@ -100,6 +106,23 @@ class CarLayoutTest {
             assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(40.dp)
             assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(CarLayout.EdgeClearance)
             assertThat(CarLayout.seekbarEdgePadding(24.dp)).isEqualTo(24.dp)
+        } finally {
+            setCar(wasCar)
+        }
+    }
+
+    @Test
+    fun `on the car the line under the video sits mid-strip with its dot showing`() {
+        val wasCar = CarDisplay.isCar
+        setCar(true)
+        try {
+            assertThat(CarLayout.seekLineAtStripBottom(true)).isFalse()
+            assertThat(CarLayout.seekThumbRestScale(true, 0f)).isGreaterThan(0f)
+            assertThat(CarLayout.seekThumbRestScale(false, 0f)).isEqualTo(0f)
+            assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 0f)).isEqualTo(0f)
+            assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 1f)).isEqualTo(0.24f)
+            assertThat(CarLayout.seekTrackOverVideo(true, Color.Gray, 0.4f)).isEqualTo(PlayerScrimContent.copy(alpha = 0.4f))
+            assertThat(CarLayout.seekTrackOverVideo(false, Color.Gray, 0.4f)).isEqualTo(Color.Gray)
         } finally {
             setCar(wasCar)
         }

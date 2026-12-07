@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.ui.components.FeedGridLayout
+import io.github.aedev.flow.ui.theme.PlayerScrimContent
 import io.github.aedev.flow.utils.CarDisplay
 
 /**
@@ -57,6 +59,7 @@ object CarLayout {
     private val SeekTouchStrip = 40.dp
     private val SeekTrackRest = 7.dp
     private val SeekTrackActive = 12.dp
+    private const val SEEK_THUMB_REST_SCALE = 0.6f
 
     /** The parent's insets, plus [EdgeInset] at the left and right on the car. */
     fun edgeInsets(parent: WindowInsets): WindowInsets =
@@ -169,4 +172,33 @@ object CarLayout {
     fun seekTrackRest(parent: Dp): Dp = if (CarDisplay.isCar) SeekTrackRest else parent
 
     fun seekTrackActive(parent: Dp): Dp = if (CarDisplay.isCar) SeekTrackActive else parent
+
+    /**
+     * The parent draws the line under the video on the strip's bottom edge, which is the video's
+     * bottom edge, so the whole strip sits above it and a finger landing a little low hits the page
+     * instead (OI-09). On the car the line runs through the middle of the strip, as in YouTube for cars.
+     */
+    fun seekLineAtStripBottom(parent: Boolean): Boolean = parent && !CarDisplay.isCar
+
+    /** The dot stays on the line under the video at rest on the car (about 16 px); the parent shows it only while touched. */
+    fun seekThumbRestScale(
+        edgeAligned: Boolean,
+        parent: Float,
+    ): Float = if (CarDisplay.isCar && edgeAligned) SEEK_THUMB_REST_SCALE else parent
+
+    /** The soft ring round the dot: on the car only while it is touched, fading in as the line thickens. */
+    fun seekThumbHaloAlpha(
+        parent: Float,
+        expansion: Float,
+    ): Float = if (CarDisplay.isCar) parent * expansion else parent
+
+    /**
+     * The unplayed part of the line under the video. The parent uses the theme's grey, which in the
+     * car's day theme is dark and vanishes over dark video; on the car it is the player's see-through white.
+     */
+    fun seekTrackOverVideo(
+        edgeAligned: Boolean,
+        parent: Color,
+        alpha: Float,
+    ): Color = if (CarDisplay.isCar && edgeAligned) PlayerScrimContent.copy(alpha = alpha) else parent
 }
