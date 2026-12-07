@@ -94,7 +94,7 @@ internal fun EdgeAlignedSeekbar(
     ) {
         val displayValue = displayValueProvider()
         val expansion = expansionProvider()
-        val lineAtBottom = CarLayout.seekLineAtStripBottom(true) // AAOS C5
+        val lineAtBottom = CarLayout.seekLineAtStripBottom(true, enabled) // AAOS C5
         drawSeekTrack(
             fraction = displayValue,
             expansion = expansion,
