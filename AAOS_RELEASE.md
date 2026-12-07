@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **50 (2.2.31)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-06; not yet tested on the car) |
+| **Last uploaded to Play** | **51 (2.2.32)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-07; not yet tested on the car) |
 | App name for bundle files | `Flow` |
 | Release application ID | `com.JF_Flow` |
 | Version file | `app/build.gradle.kts` (`versionCode`, `versionName`) |
