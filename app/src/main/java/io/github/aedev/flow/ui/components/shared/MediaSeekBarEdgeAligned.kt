@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.aedev.flow.data.model.SponsorBlockSegment
+import io.github.aedev.flow.ui.utils.CarLayout
 import org.schabi.newpipe.extractor.stream.StreamSegment
 import kotlin.math.abs
 
@@ -93,6 +94,7 @@ internal fun EdgeAlignedSeekbar(
     ) {
         val displayValue = displayValueProvider()
         val expansion = expansionProvider()
+        val lineAtBottom = CarLayout.seekLineAtStripBottom(true) // AAOS C5
         drawSeekTrack(
             fraction = displayValue,
             expansion = expansion,
@@ -102,13 +104,13 @@ internal fun EdgeAlignedSeekbar(
             duration = duration,
             bufferedValue = bufferedValue,
             colors = colors,
-            bottomAligned = true,
+            bottomAligned = lineAtBottom, // AAOS C5
         )
 
         val scale = thumbScaleProvider()
         if (scale > 0f) {
             val trackHeightPx = lerp(RestTrackHeight.toPx(), ActiveTrackHeight.toPx(), expansion)
-            val trackCenterY = size.height - trackHeightPx / 2f
+            val trackCenterY = if (lineAtBottom) size.height - trackHeightPx / 2f else size.height / 2f // AAOS C5
             val width = size.width
             val thumbRadius = 7.dp.toPx() * scale
             val thumbX =
@@ -118,7 +120,7 @@ internal fun EdgeAlignedSeekbar(
                     width * displayValue
                 }
             drawCircle(
-                color = accentColor.copy(alpha = 0.24f),
+                color = accentColor.copy(alpha = CarLayout.seekThumbHaloAlpha(0.24f, expansion)), // AAOS C5
                 radius = thumbRadius + 8.dp.toPx(),
                 center = Offset(thumbX, trackCenterY),
             )
