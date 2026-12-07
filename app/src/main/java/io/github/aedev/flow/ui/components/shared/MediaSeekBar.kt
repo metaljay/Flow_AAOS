@@ -85,6 +85,7 @@ fun MediaSeekBar(
     duration: Long = 0L,
     bufferedValue: Float = 0f,
     edgeAligned: Boolean = false,
+    thumbAtRest: Boolean = false, // AAOS C5
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
     val thumbFillColor = MaterialTheme.colorScheme.surface
@@ -95,7 +96,7 @@ fun MediaSeekBar(
             buffered =
                 CarLayout.seekTrackOverVideo(edgeAligned, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.56f), 0.65f), // AAOS C5
             active = primaryColor,
-            playhead = thumbFillColor,
+            playhead = CarLayout.seekThumbFill(edgeAligned, thumbFillColor, primaryColor), // AAOS C5
         )
     val thumbStateLayerColor = primaryColor.copy(alpha = 0.18f)
 
@@ -160,7 +161,12 @@ fun MediaSeekBar(
 
     LaunchedEffect(isInteracting) {
         thumbScale.animateTo(
-            targetValue = if (isInteracting) 1f else CarLayout.seekThumbRestScale(edgeAligned, 0f), // AAOS C5
+            targetValue =
+                if (isInteracting) {
+                    CarLayout.seekThumbActiveScale(edgeAligned, 1f) // AAOS C5
+                } else {
+                    CarLayout.seekThumbRestScale(thumbAtRest, 0f) // AAOS C5
+                },
             animationSpec =
                 spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,

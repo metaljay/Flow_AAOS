@@ -59,7 +59,8 @@ object CarLayout {
     private val SeekTouchStrip = 40.dp
     private val SeekTrackRest = 7.dp
     private val SeekTrackActive = 12.dp
-    private const val SEEK_THUMB_REST_SCALE = 0.6f
+    private const val SEEK_THUMB_REST_SCALE = 1.2f
+    private const val SEEK_THUMB_ACTIVE_SCALE = 1.6f
 
     /** The parent's insets, plus [EdgeInset] at the left and right on the car. */
     fun edgeInsets(parent: WindowInsets): WindowInsets =
@@ -176,15 +177,42 @@ object CarLayout {
     /**
      * The parent draws the line under the video on the strip's bottom edge, which is the video's
      * bottom edge, so the whole strip sits above it and a finger landing a little low hits the page
-     * instead (OI-09). On the car the line runs through the middle of the strip, as in YouTube for cars.
+     * instead (OI-09). On the car a bar that can be dragged runs its line through the middle of the
+     * strip, as in YouTube for cars; a display-only line stays on the video's bottom edge, as in YouTube.
      */
-    fun seekLineAtStripBottom(parent: Boolean): Boolean = parent && !CarDisplay.isCar
+    fun seekLineAtStripBottom(
+        parent: Boolean,
+        enabled: Boolean,
+    ): Boolean = if (CarDisplay.isCar) parent && !enabled else parent
 
-    /** The dot stays on the line under the video at rest on the car (about 16 px); the parent shows it only while touched. */
+    /**
+     * The line under the video while the controls are hidden. On the car it only shows progress, as in
+     * YouTube: a tap there brings up the controls like a tap anywhere on the video, and the bar shown
+     * with the controls is the one to drag.
+     */
+    fun seekStripTouchable(parent: Boolean): Boolean = parent && !CarDisplay.isCar
+
+    /** The bar under the video with the controls up keeps its dot at rest on the car; the always-visible line does not. */
+    fun seekThumbAtRest(parent: Boolean): Boolean = parent && CarDisplay.isCar
+
+    /** On the car the resting dot is a large red one (about 17 dp across); the parent shows it only while touched. */
     fun seekThumbRestScale(
+        thumbAtRest: Boolean,
+        parent: Float,
+    ): Float = if (CarDisplay.isCar && thumbAtRest) SEEK_THUMB_REST_SCALE else parent
+
+    /** The dot under a finger on the line under the video: larger still on the car (about 22 dp across). */
+    fun seekThumbActiveScale(
         edgeAligned: Boolean,
         parent: Float,
-    ): Float = if (CarDisplay.isCar && edgeAligned) SEEK_THUMB_REST_SCALE else parent
+    ): Float = if (CarDisplay.isCar && edgeAligned) SEEK_THUMB_ACTIVE_SCALE else parent
+
+    /** The dot on the line under the video is solid red on the car, as in YouTube; the parent fills it with the surface colour. */
+    fun seekThumbFill(
+        edgeAligned: Boolean,
+        parent: Color,
+        accent: Color,
+    ): Color = if (CarDisplay.isCar && edgeAligned) accent else parent
 
     /** The soft ring round the dot: on the car only while it is touched, fading in as the line thickens. */
     fun seekThumbHaloAlpha(

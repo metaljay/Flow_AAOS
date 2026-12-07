@@ -58,8 +58,12 @@ class CarLayoutTest {
         assertThat(CarLayout.partialRows(setOf(6, 7))).containsExactly(6, 7)
         assertThat(CarLayout.seekTouchStrip(14.dp)).isEqualTo(14.dp)
         assertThat(CarLayout.seekbarEdgePadding(0.dp)).isEqualTo(0.dp)
-        assertThat(CarLayout.seekLineAtStripBottom(true)).isTrue()
+        assertThat(CarLayout.seekLineAtStripBottom(true, true)).isTrue()
+        assertThat(CarLayout.seekStripTouchable(true)).isTrue()
+        assertThat(CarLayout.seekThumbAtRest(true)).isFalse()
         assertThat(CarLayout.seekThumbRestScale(true, 0f)).isEqualTo(0f)
+        assertThat(CarLayout.seekThumbActiveScale(true, 1f)).isEqualTo(1f)
+        assertThat(CarLayout.seekThumbFill(true, Color.White, Color.Red)).isEqualTo(Color.White)
         assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 0f)).isEqualTo(0.24f)
         assertThat(CarLayout.seekTrackOverVideo(true, Color.Gray, 0.4f)).isEqualTo(Color.Gray)
         assertThat(CarLayout.feedMargin(24.dp)).isEqualTo(24.dp)
@@ -112,17 +116,35 @@ class CarLayoutTest {
     }
 
     @Test
-    fun `on the car the line under the video sits mid-strip with its dot showing`() {
+    fun `on the car the bar to drag sits mid-strip with a big red dot`() {
         val wasCar = CarDisplay.isCar
         setCar(true)
         try {
-            assertThat(CarLayout.seekLineAtStripBottom(true)).isFalse()
-            assertThat(CarLayout.seekThumbRestScale(true, 0f)).isGreaterThan(0f)
-            assertThat(CarLayout.seekThumbRestScale(false, 0f)).isEqualTo(0f)
+            assertThat(CarLayout.seekLineAtStripBottom(true, true)).isFalse()
+            assertThat(CarLayout.seekThumbAtRest(true)).isTrue()
+            assertThat(CarLayout.seekThumbAtRest(false)).isFalse()
+            assertThat(CarLayout.seekThumbRestScale(true, 0f)).isEqualTo(1.2f)
+            assertThat(CarLayout.seekThumbActiveScale(true, 1f)).isGreaterThan(CarLayout.seekThumbRestScale(true, 0f))
+            assertThat(CarLayout.seekThumbActiveScale(false, 1f)).isEqualTo(1f)
+            assertThat(CarLayout.seekThumbFill(true, Color.White, Color.Red)).isEqualTo(Color.Red)
+            assertThat(CarLayout.seekThumbFill(false, Color.White, Color.Red)).isEqualTo(Color.White)
             assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 0f)).isEqualTo(0f)
             assertThat(CarLayout.seekThumbHaloAlpha(0.24f, 1f)).isEqualTo(0.24f)
             assertThat(CarLayout.seekTrackOverVideo(true, Color.Gray, 0.4f)).isEqualTo(PlayerScrimContent.copy(alpha = 0.4f))
             assertThat(CarLayout.seekTrackOverVideo(false, Color.Gray, 0.4f)).isEqualTo(Color.Gray)
+        } finally {
+            setCar(wasCar)
+        }
+    }
+
+    @Test
+    fun `on the car the line under the video with the controls hidden is a plain line, like YouTube`() {
+        val wasCar = CarDisplay.isCar
+        setCar(true)
+        try {
+            assertThat(CarLayout.seekStripTouchable(true)).isFalse()
+            assertThat(CarLayout.seekLineAtStripBottom(true, false)).isTrue()
+            assertThat(CarLayout.seekThumbRestScale(false, 0f)).isEqualTo(0f)
         } finally {
             setCar(wasCar)
         }

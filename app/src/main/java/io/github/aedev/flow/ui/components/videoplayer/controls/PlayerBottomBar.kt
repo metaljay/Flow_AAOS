@@ -250,6 +250,7 @@ internal fun PlayerBottomBar(
             onScrubFinished = onScrubFinished,
             isScrubbing = isScrubbing,
             seekbarZIndex = 2f,
+            thumbAtRest = CarLayout.seekThumbAtRest(!isFullscreen), // AAOS C5
         )
     }
 }

@@ -398,6 +398,7 @@ internal fun PlayerControlsOverlay(
                     onScrubProgress = onScrubProgress,
                     onScrubFinished = onScrubFinished,
                     isScrubbing = scrubController.isScrubbing,
+                    enabled = CarLayout.seekStripTouchable(true), // AAOS C5
                 )
             }
         }

@@ -75,6 +75,8 @@ internal fun PlayerSeekbarRow(
     modifier: Modifier = Modifier,
     seekbarZIndex: Float = 0f,
     isScrubbing: Boolean = false,
+    enabled: Boolean = true, // AAOS C5
+    thumbAtRest: Boolean = false, // AAOS C5
 ) {
     if (isLive && duration <= 0L) {
         Box(
@@ -127,6 +129,8 @@ internal fun PlayerSeekbarRow(
             onScrubProgress = onScrubProgress,
             onScrubFinished = onScrubFinished,
             onTrackWidth = { trackWidthPx = it },
+            enabled = enabled, // AAOS C5
+            thumbAtRest = thumbAtRest, // AAOS C5
         )
     }
 }
@@ -234,6 +238,8 @@ private fun SeekBar(
     onScrubProgress: (progress: Float, duration: Long) -> Unit,
     onScrubFinished: () -> Unit,
     onTrackWidth: (Int) -> Unit,
+    enabled: Boolean = true, // AAOS C5
+    thumbAtRest: Boolean = false, // AAOS C5
 ) {
     MediaSeekBar(
         value = {
@@ -251,6 +257,8 @@ private fun SeekBar(
         duration = seekDuration,
         bufferedValue = content.bufferedPercentage,
         edgeAligned = edgeAligned,
+        enabled = enabled, // AAOS C5
+        thumbAtRest = thumbAtRest, // AAOS C5
         modifier =
             Modifier
                 .fillMaxWidth()
