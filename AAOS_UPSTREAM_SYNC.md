@@ -10,7 +10,7 @@ The owner has no coding experience and relies on the agent to bring every custom
 | --- | --- |
 | Parent repository | https://github.com/A-EDev/Flow (git remote `upstream`) |
 | Parent branch synced | `main` |
-| **Last merged parent commit** | `6cb0956005f4e7e289c9547e218fd167ad40407e` (2026-11-02). Step 1 lists everything newer; step 11 updates this row. |
+| **Last merged parent commit** | `429cc09ee09b414208dccc4dc6c97b0519354487` (2026-11-16, the parent's v3.0.5 release, merged 2026-12-17). Step 1 lists everything newer; step 11 updates this row. |
 
 ## Steps
 
