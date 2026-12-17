@@ -192,4 +192,23 @@ class CarLayoutTest {
     fun `off the car the background play setting still keeps playing`() {
         assertThat(keepsPlaying(setting = true, explicit = false, isCar = false)).isTrue()
     }
+
+    private fun entersAutoPip(isCar: Boolean) =
+        BackgroundPlaybackPolicy.shouldEnterAutoPip(
+            autoPipEnabled = true,
+            isVideoPlaying = true,
+            explicitBackgroundPlaybackActive = false,
+            soundOnlyBackground = false,
+            isCar = isCar,
+        )
+
+    @Test
+    fun `on the car a video never starts picture in picture by itself`() {
+        assertThat(entersAutoPip(isCar = true)).isFalse()
+    }
+
+    @Test
+    fun `off the car the automatic picture in picture setting still works`() {
+        assertThat(entersAutoPip(isCar = false)).isTrue()
+    }
 }
