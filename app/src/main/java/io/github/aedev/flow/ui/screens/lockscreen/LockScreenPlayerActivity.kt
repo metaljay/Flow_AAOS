@@ -24,6 +24,7 @@ import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.service.LockScreenPlayerLauncher
 import io.github.aedev.flow.ui.startup.FlowTheme
 import io.github.aedev.flow.ui.startup.themeSettings
+import io.github.aedev.flow.utils.CarDisplay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,6 +50,11 @@ class LockScreenPlayerActivity : ComponentActivity() {
                 if (intent.action == Intent.ACTION_USER_PRESENT || !keyguardLocked()) finish()
             }
         }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(CarDisplay.configuration(newBase)) // AAOS C11
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

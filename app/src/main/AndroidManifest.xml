@@ -377,7 +377,9 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:taskAffinity="${applicationId}.lockscreen"
-            android:theme="@style/Theme.Flow" />
+            android:theme="@style/Theme.Flow">
+            <meta-data android:name="distractionOptimized" android:value="true" />
+        </activity>
         <activity
             android:name=".widget.config.WidgetConfigActivity"
             android:exported="true"
