@@ -1,6 +1,5 @@
 package io.github.aedev.flow.ui.screens.sync.linked
 
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +32,9 @@ internal fun LinkedDevicesSection(
     val leaveFailed by viewModel.leaveFailed.collectAsStateWithLifecycle()
     val consent by viewModel.consent.collectAsStateWithLifecycle()
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
-    // Each finished sync may have changed the devices and when the server last heard from them.
+    val autoSync by viewModel.autoSyncOn.collectAsStateWithLifecycle()
+    val leftOut by viewModel.leftOutCollections.collectAsStateWithLifecycle()
+    // Each finished sync may have changed the devices and when each last synced.
     LaunchedEffect(state.linked, state.lastSync?.atMs) { if (state.linked) viewModel.refreshDevices() }
     // Devices asking to join with the admin token show up while this screen is open.
     LaunchedEffect(state.linked, state.storeUrl) {
@@ -44,7 +45,6 @@ internal fun LinkedDevicesSection(
         }
     }
 
-    HorizontalDivider()
     val words = state.words
     var scanning by rememberSaveable { mutableStateOf(false) }
     when {
@@ -76,13 +76,23 @@ internal fun LinkedDevicesSection(
                 onScanNewDevice = if (hostOnly) null else ({ scanning = true }),
                 onRename = viewModel::rename,
                 onRemove = viewModel::remove,
+                addedBy = viewModel::addedBy,
+                onAnswerRecoveryNotice = viewModel::answerRecoveryNotice,
+                onRemoveAfterNotice = viewModel::removeAfterNotice,
+                onReplaceWords = viewModel::replaceWords,
                 onLeave = viewModel::leave,
                 onForget = viewModel::forget,
+                onLoadContest = viewModel::loadContest,
+                onKeepSide = viewModel::keepSide,
                 onUpdateLogin = viewModel::updateLogin,
+                onStartLoginChange = viewModel::startLoginChange,
+                onFinishLoginChange = viewModel::finishLoginChange,
+                onCancelLoginChange = viewModel::cancelLoginChange,
                 consent = consent,
                 onConsent = viewModel::setConsent,
                 onAccept = viewModel::accept,
                 onDecline = viewModel::decline,
+                thisDevice = { LinkedThisDeviceRows(autoSync, leftOut, state.busy, viewModel::setAutoSync, viewModel::setLeftOut) },
             ) {
                 val switcher: ProfileSwitchViewModel = hiltViewModel()
                 SwitchRefusals(switcher)
@@ -112,6 +122,9 @@ internal fun LinkedDevicesSection(
                 onShowCode = viewModel::showCode,
                 onRestore = viewModel::restore,
                 onRestoreFromWebDav = viewModel::restoreFromWebDav,
+                restoreDevices = state.restoreDevices,
+                onConfirmRestore = viewModel::confirmRestore,
+                onCancelRestore = viewModel::cancelRestore,
             )
         }
     }

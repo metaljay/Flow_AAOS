@@ -17,6 +17,7 @@ internal fun PlayerBodySlot(
     session: VideoPlayerStageSession,
     alpha: () -> Float,
     videoHeightPx: () -> Float,
+    offscreenBottomPx: () -> Float,
     isLandscape: Boolean,
     localIsInPipMode: Boolean,
     onClose: () -> Unit,
@@ -33,9 +34,12 @@ internal fun PlayerBodySlot(
             video = video,
             alpha = alpha,
             videoPlayerHeightPx = videoHeightPx,
+            offscreenBottomPx = offscreenBottomPx,
             screenState = screenState,
             isFullscreenShown = session.isFullscreenShown,
             prefs = session.prefs,
+            ambientGlowFrames = session.ambient.frames.takeIf { session.ambient.glow },
+            ambientImmersive = session.ambient.immersive,
             onVideoClick = { clickedVideo ->
                 if (clickedVideo.isShort) {
                     onClose()

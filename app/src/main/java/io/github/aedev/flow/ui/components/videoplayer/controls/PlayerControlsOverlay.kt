@@ -25,13 +25,11 @@ import io.github.aedev.flow.ui.theme.PlayerScrim
 import io.github.aedev.flow.ui.utils.CarLayout
 import io.github.aedev.flow.utils.formatMultiplierLabel
 
-private val OverlayActionButtonSize = CarLayout.overlayButtonSize(40.dp) // AAOS C5
 private val OverlayActionIconSize = CarLayout.overlayIconSize(24.dp) // AAOS C5
 private val OverlayActionSpacing = 8.dp
 internal val OverlayPillHeight = 28.dp
 private val OverlayExpandIconSize = 18.dp
-private val OverlayControlRowMinHeight = 44.dp
-private val OverlayActionIconInset = (OverlayActionButtonSize - OverlayActionIconSize) / 2f
+private val OverlayActionIconInset = (PlayerTopBarActionButtonSize - OverlayActionIconSize) / 2f
 
 /** Tint over the video while the controls are up; the loading state blacks it out entirely. */
 private const val CONTROLS_BACKDROP_ALPHA = 0.24f
@@ -142,13 +140,8 @@ internal fun PlayerControlsOverlay(
         )
     val topControlHorizontalPadding =
         CarLayout.edgePadding((bottomControlHorizontalPadding - OverlayActionIconInset).coerceAtLeast(0.dp)) // AAOS C6
-    val topControlVerticalPadding = if (isFullscreen) 8.dp else 4.dp
-    val fullscreenTopPadding =
-        when {
-            isPortraitFullscreen -> cutoutPadding.calculateTopPadding().coerceAtLeast(16.dp)
-            isLandscapeFullscreen -> cutoutPadding.calculateTopPadding()
-            else -> 0.dp
-        }
+    val topControlVerticalPadding = playerTopBarVerticalPadding(isFullscreen)
+    val fullscreenTopPadding = playerTopBarTopPadding(isFullscreen, isPortraitFullscreen, cutoutPadding.calculateTopPadding())
     val seekbarHorizontalPadding =
         animatedInset(
             target =
@@ -159,7 +152,7 @@ internal fun PlayerControlsOverlay(
                 },
             label = "seekbarHorizontalPadding",
         )
-    val pillsRowMinHeight = if (isFullscreen) OverlayControlRowMinHeight else 30.dp
+    val pillsRowMinHeight = if (isFullscreen) PlayerTopBarRowMinHeight else 30.dp
     val chapterMaxWidth = if (isLandscapeFullscreen) 200.dp else 96.dp
     val qualityBadge = remember(state.qualityLabel) { state.qualityLabel?.let(::compactPlayerQualityBadge) }
     val compactQualityLabel = qualityBadge?.let { playerQualityBadgeLabel(it) }
@@ -178,6 +171,7 @@ internal fun PlayerControlsOverlay(
             state.chapters,
             sponsorSegments,
             sponsorSegmentColors,
+            state.commentMarks,
             bufferedPercentage,
             state.storyboard,
             state.heatmap,
@@ -187,6 +181,7 @@ internal fun PlayerControlsOverlay(
                 chapters = state.chapters,
                 sponsorSegments = sponsorSegments,
                 sponsorColors = sponsorSegmentColors,
+                commentMarks = state.commentMarks,
                 bufferedPercentage = bufferedPercentage,
                 storyboard = state.storyboard,
                 heatmap = state.heatmap,
@@ -311,9 +306,9 @@ internal fun PlayerControlsOverlay(
                             topPadding = fullscreenTopPadding,
                             horizontalPadding = topControlHorizontalPadding,
                             verticalPadding = topControlVerticalPadding,
-                            rowMinHeight = OverlayControlRowMinHeight,
+                            rowMinHeight = PlayerTopBarRowMinHeight,
                             pillHeight = OverlayPillHeight,
-                            actionButtonSize = OverlayActionButtonSize,
+                            actionButtonSize = PlayerTopBarActionButtonSize,
                             actionIconSize = OverlayActionIconSize,
                             actionSpacing = OverlayActionSpacing,
                             actions = actions,
@@ -381,27 +376,19 @@ internal fun PlayerControlsOverlay(
             }
         }
 
-        AnimatedVisibility(
+        PlayerIdleProgressStrip(
+            position = overlayPreferences.idleProgressBar,
             visible = !isVisible && !isFullscreen && !isInitialLoading && !state.isTouchLocked,
-            enter = fadeIn(fadeSpec),
-            exit = fadeOut(fadeSpec),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                PlayerSeekbarRow(
-                    positionProvider = displayedPosition,
-                    duration = state.duration,
-                    isLive = state.isLive,
-                    content = seekbarContent,
-                    edgeAligned = true,
-                    horizontalPadding = seekbarHorizontalPadding,
-                    onScrubProgress = onScrubProgress,
-                    onScrubFinished = onScrubFinished,
-                    isScrubbing = scrubController.isScrubbing,
-                    enabled = CarLayout.seekStripTouchable(true), // AAOS C5
-                )
-            }
-        }
+            fadeSpec = fadeSpec,
+            positionProvider = displayedPosition,
+            duration = state.duration,
+            isLive = state.isLive,
+            content = seekbarContent,
+            horizontalPadding = seekbarHorizontalPadding,
+            onScrubProgress = onScrubProgress,
+            onScrubFinished = onScrubFinished,
+            isScrubbing = scrubController.isScrubbing,
+        )
     }
 }
 

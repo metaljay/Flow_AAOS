@@ -4,6 +4,8 @@ import io.github.aedev.flow.sync.apply.ReceivedCollection
 import io.github.aedev.flow.sync.protocol.CollectionWire
 import io.github.aedev.flow.sync.protocol.SyncCollection
 import io.github.aedev.flow.sync.protocol.SyncSerialization
+import io.github.aedev.flow.sync2.crypto.ProtocolError
+import io.github.aedev.flow.sync2.crypto.reject
 import io.github.aedev.flow.sync2.data.SentDao
 import io.github.aedev.flow.sync2.data.SentRecord
 import kotlinx.serialization.Serializable
@@ -11,6 +13,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.ByteArrayOutputStream
 
 /** FLOW-SYNC/1's chunk size; it keeps every batch well under the 4 MiB object limit. */
 private const val RECORDS_PER_BATCH = 1000
@@ -96,7 +99,13 @@ fun batchContent(
     lines: List<String>,
 ): ByteArray {
     val header = SyncSerialization.canonicalJson(Json.encodeToJsonElement(BatchHeader.serializer(), BatchHeader(collection, head, link)))
-    return (listOf(header) + lines).joinToString("\n").toByteArray()
+    val out = ByteArrayOutputStream()
+    out.write(header.toByteArray(Charsets.UTF_8))
+    for (line in lines) {
+        out.write('\n'.code)
+        out.write(line.toByteArray(Charsets.UTF_8))
+    }
+    return out.toByteArray()
 }
 
 /**
@@ -134,11 +143,18 @@ suspend fun markSent(
     outgoing: Outgoing,
 ) = sentDao.upsert(outgoing.sent)
 
-fun parseBatch(content: ByteArray): IncomingBatch {
-    val lines = content.toString(Charsets.UTF_8).split('\n')
-    val header = Json.decodeFromString(BatchHeader.serializer(), lines.first())
-    return IncomingBatch(header.collection, header.link, header.head, content.size, lines.drop(1).filter { it.isNotEmpty() })
-}
+/** A batch whose header or a record the merges can't read is a payload error, which discards its object. */
+fun parseBatch(content: ByteArray): IncomingBatch =
+    try {
+        val lines = content.toString(Charsets.UTF_8).split('\n')
+        val header = Json.decodeFromString(BatchHeader.serializer(), lines.first())
+        val records = lines.drop(1).filter { it.isNotEmpty() }
+        records.forEach { recordKey(header.collection, Json.parseToJsonElement(it).jsonObject) }
+        SyncSerialization.checkRecords(header.collection, records)
+        IncomingBatch(header.collection, header.link, header.head, content.size, records)
+    } catch (_: IllegalArgumentException) {
+        reject(ProtocolError.PAYLOAD)
+    }
 
 /**
  * Applies batches of [link] from one sender through the FLOW-SYNC/1 merges, which run in one transaction
@@ -162,7 +178,7 @@ suspend fun applyBatches(
             for (line in lines) {
                 recordKey(collection, Json.parseToJsonElement(line).jsonObject)?.let { keys.getOrPut(collection) { HashSet() } += it }
             }
-            ReceivedCollection(lines, SyncSerialization.sha256Hex(lines.joinToString("\n")))
+            ReceivedCollection(lines)
         }
     val collections = keys.keys.toList()
     val before = ownHashes(export(collections), keys)

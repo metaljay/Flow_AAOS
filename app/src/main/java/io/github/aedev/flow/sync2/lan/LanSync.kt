@@ -24,7 +24,9 @@ import io.github.aedev.flow.sync2.live.LiveChannel
 import io.github.aedev.flow.sync2.live.LiveDevices
 import io.github.aedev.flow.sync2.live.LiveTransport
 import io.github.aedev.flow.sync2.roster.replayRoster
+import io.github.aedev.flow.sync2.service.AutoSync
 import io.github.aedev.flow.sync2.service.LinkedSync
+import io.github.aedev.flow.sync2.service.SyncTrigger
 import io.github.aedev.flow.sync2.service.linkedError
 import io.github.aedev.flow.sync2.store.GroupStore
 import io.github.aedev.flow.sync2.store.LocalStore
@@ -85,6 +87,8 @@ class LanSync
         private val sync: LinkedSync,
         private val live: LiveChannel,
         private val devices: LiveDevices,
+        private val autoSync: AutoSync,
+        private val met: LanMet,
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val open = ConcurrentHashMap.newKeySet<String>()
@@ -180,7 +184,7 @@ class LanSync
             return open()
         }
 
-        private suspend fun open(): Session = Session.open(db, GroupStore(local, null), keys.load())
+        private suspend fun open(): Session = Session.openForLan(db, GroupStore(local, null), keys.load())
 
         /** Peers met in another group are no longer this device's. */
         private fun forgetPeers(id: String?) {
@@ -211,7 +215,12 @@ class LanSync
             coroutineScope {
                 val session = open()
                 val lanKey = purposeKey(session.currentKey(), session.group, session.state.epoch, Purpose.LAN)
-                val server = WsServer(SESSION_PATH) { connection -> accept(connection) }
+                // Outside the socket's scope: closing a link cancels that scope, and the session still has to be noted.
+                val greeter = LanGreeter { session() }
+                val server =
+                    WsServer(SESSION_PATH, MAX_LAN_FRAME) { connection ->
+                        if (greeter.takes(connection)) launch { accept(connection, greeter) }
+                    }
                 val discovery = LanDiscovery(context)
                 val name = "Flow-" + SyncBytes.toHex(SyncCrypto.randomBytes(2))
                 names += name
@@ -281,7 +290,7 @@ class LanSync
             if (!open.add(address)) return
             dialed[address] = System.currentTimeMillis()
             try {
-                val link = connect(address)?.let { meet(it, port, envelope) }
+                val link = meetDialed(address, port, envelope)
                 if (link != null) {
                     remember(link.peer, host, peerPort)
                 } else {
@@ -296,12 +305,15 @@ class LanSync
 
         private suspend fun connect(address: String): SyncConnection? =
             withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
-                runCatching { WsClient(OkHttpClient()).connect("ws://$address$SESSION_PATH") }.getOrNull()
+                runCatching { WsClient(OkHttpClient(), MAX_LAN_FRAME).connect("ws://$address$SESSION_PATH") }.getOrNull()
             }
 
         /** A member that dialed this one is remembered where its hello says it listens. */
-        private suspend fun accept(connection: SyncConnection) {
-            val link = meet(connection, port = null) ?: return
+        private suspend fun accept(
+            connection: SyncConnection,
+            greeter: LanGreeter,
+        ) {
+            val link = meet(connection, greeter) ?: return
             val host = connection.remoteHost
             val port = link.peerPort
             if (host != null && port != null) remember(link.peer, LocalNetworkAddress.urlHost(host), port)
@@ -316,32 +328,59 @@ class LanSync
             devices.lanPeers { it + did }
         }
 
-        /**
-         * One session with another member, which this device dialed when it names its own [port]: both
-         * pull, live messages travel while it lasts, then the usual sync merges what arrived. Returns
-         * the closed link when it got that far.
-         */
+        /** One session with the member that dialed this device over [connection]. Returns the closed link when it got that far. */
         private suspend fun meet(
             connection: SyncConnection,
-            port: Int?,
-            envelope: ByteArray? = null,
+            greeter: LanGreeter,
+        ): LanLink? =
+            try {
+                greeter.greet(connection)?.let { (link, session) -> talk(link, session, "LAN session accepted") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "LAN session failed: ${e.linkedError()}")
+                null
+            } finally {
+                connection.close()
+            }
+
+        /** One session with the member at [address], naming the [port] this device listens on. Returns the closed link when it got that far. */
+        private suspend fun meetDialed(
+            address: String,
+            port: Int,
+            envelope: ByteArray?,
         ): LanLink? {
+            var link: LanLink? = null
             try {
                 val session = session() ?: return null
-                val link = if (port == null) acceptLink(connection, session) else connectLink(connection, session, port)
-                converse(link, session, envelope = envelope)
-                seen.update { it + (link.peer to System.currentTimeMillis()) }
-                Log.i(TAG, if (port == null) "LAN session accepted" else "LAN session dialed")
-                sync.syncNow()
-                return link
+                link = dialLink(session, port) { connect(address) } ?: return null
+                return talk(link, session, "LAN session dialed", envelope)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "LAN session failed: ${e.linkedError()}")
                 return null
             } finally {
-                connection.close()
+                link?.close()
             }
+        }
+
+        /** Both pull, live messages travel while it lasts, then the usual sync merges what arrived. */
+        private suspend fun talk(
+            link: LanLink,
+            session: Session,
+            said: String,
+            envelope: ByteArray? = null,
+        ): LanLink {
+            converse(link, session, envelope = envelope)
+            val at = System.currentTimeMillis()
+            seen.update { it + (link.peer to at) }
+            Log.i(TAG, said)
+            if (autoSync.allows(SyncTrigger.LAN_MEETING)) {
+                sync.syncNow()
+                group?.let { met.met(it, link.peer, at) }
+            }
+            return link
         }
 
         /**

@@ -38,6 +38,7 @@ import io.github.aedev.flow.sync.protocol.SyncRole
 import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
 import io.github.aedev.flow.ui.components.layout.topbar.FlowGlobalActionsMode
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
+import io.github.aedev.flow.ui.components.settings.SettingsNotice
 import io.github.aedev.flow.ui.components.shared.dpadFocusOnEnter
 import io.github.aedev.flow.ui.screens.sync.linked.LinkedDevicesSection
 
@@ -319,15 +320,20 @@ private fun SyncSetupStep(
 ) {
     when (step) {
         Step.CHOOSER -> {
-            if (oneTimeElsewhere != null) {
-                SyncInfoRow(icon = Icons.Outlined.SyncDisabled, text = stringResource(R.string.sync_default_only_title, oneTimeElsewhere))
-            } else {
-                SyncChooserContent(
-                    onSend = { onStepChange(Step.SEND_SELECT) },
-                    onReceive = { if (hostOnly) onHost(SyncRole.RECEIVER) else onStepChange(Step.RECEIVE_TRANSPORT) },
-                )
-            }
             LinkedDevicesSection(hostOnly)
+            SyncSection(stringResource(R.string.sync_one_time_title)) {
+                if (oneTimeElsewhere != null) {
+                    SettingsNotice(
+                        text = stringResource(R.string.sync_default_only_title, oneTimeElsewhere),
+                        icon = Icons.Outlined.SyncDisabled,
+                    )
+                } else {
+                    SyncChooserContent(
+                        onSend = { onStepChange(Step.SEND_SELECT) },
+                        onReceive = { if (hostOnly) onHost(SyncRole.RECEIVER) else onStepChange(Step.RECEIVE_TRANSPORT) },
+                    )
+                }
+            }
         }
 
         Step.SEND_SELECT -> {

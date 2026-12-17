@@ -25,6 +25,7 @@ internal fun VideoCardRow(
     onClick: () -> Unit,
     showChannel: Boolean,
     thumbnailWidth: Dp,
+    inset: Dp,
     reason: String?,
     whyShown: String?,
     modifier: Modifier = Modifier,
@@ -43,7 +44,7 @@ internal fun VideoCardRow(
                 .then(CarLayout.rowTapInset(VideoCardDefaults.Inset)) // AAOS C6
                 .videoCardClickable(state, onClick)
                 .padding(
-                    start = CarLayout.rowInnerStartInset(VideoCardDefaults.Inset), // AAOS C6
+                    start = CarLayout.rowInnerStartInset(inset), // AAOS C6
                     top = VideoCardDefaults.RowVerticalPadding,
                     bottom = VideoCardDefaults.RowVerticalPadding,
                 ),
@@ -100,7 +101,7 @@ internal fun VideoCardRow(
             )
 
             MembersOnlyLabel(video)
-            reason?.let { CardReasonLabel(it) }
+            (rememberAiListLabel(video) ?: reason)?.let { CardReasonLabel(it) }
         }
 
         VideoCardSideActions(

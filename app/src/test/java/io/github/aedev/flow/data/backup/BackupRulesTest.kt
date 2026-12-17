@@ -64,6 +64,7 @@ class BackupRulesTest {
             "sync_identity",
             "linked_device",
             "flow_car_media_card",
+            "linked_lan_met",
             "sync_brain_crdt",
             "sync_music_brain_crdt",
             "scrobbling",
@@ -78,6 +79,7 @@ class BackupRulesTest {
             "widget_theme",
             "downloads",
             "animated_artwork",
+            "playback_errors",
             "flow_file_tombstones",
             "music_home_cache_prefs",
         )

@@ -9,7 +9,7 @@ import io.github.aedev.flow.sync2.data.observeEpoch
 import io.github.aedev.flow.sync2.engine.LinkedException
 import io.github.aedev.flow.sync2.engine.Session
 import io.github.aedev.flow.sync2.linking.leaveGroup
-import io.github.aedev.flow.sync2.linking.removeDevice
+import io.github.aedev.flow.sync2.linking.removeDevices
 import io.github.aedev.flow.sync2.linking.rotateEpoch
 import io.github.aedev.flow.sync2.roster.Op
 import io.github.aedev.flow.sync2.roster.Role
@@ -68,9 +68,9 @@ class LeavingTest {
             assertEquals("LAN sync follows the epoch it advertises under", 1, dbA.groups().observeEpoch().first())
             assertFalse(after.rotate)
             assertEquals(setOf(g.hex(g.a), g.hex(g.recovery)), after.members.keys)
-            assertTrue("the recovery member gets the new key", (1 to g.hex(g.recovery)) in g.store.keys)
-            assertFalse("the device that left never does", (1 to g.hex(g.b)) in g.store.keys)
-            assertTrue((1 to "chain") in g.store.keys)
+            assertTrue("the recovery member gets the new key", g.store.holdsKey(1, g.hex(g.recovery)))
+            assertFalse("the device that left never does", g.store.holdsKey(1, g.hex(g.b)))
+            assertTrue(g.store.holdsKey(1, "chain"))
         }
 
     @Test
@@ -94,7 +94,7 @@ class LeavingTest {
         runTest {
             val g = LinkedGroup(this).apply { create() }
             val dbA = g.deviceDb()
-            removeDevice(Session.open(dbA, g.store, g.a), g.a, g.hex(g.b))
+            removeDevices(Session.open(dbA, g.store, g.a), g.a, listOf(g.hex(g.b)))
             assertFalse(Session.open(dbA, g.store, g.a).state.rotate)
 
             val error = runCatching { leaveGroup(Session.open(dbA, g.store, g.a), g.a) }.exceptionOrNull()
