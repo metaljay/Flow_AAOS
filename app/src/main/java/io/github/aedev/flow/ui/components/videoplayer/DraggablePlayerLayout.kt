@@ -49,6 +49,7 @@ import io.github.aedev.flow.ui.components.videoplayer.motion.resnapTargets
 import io.github.aedev.flow.ui.components.videoplayer.motion.resolveOpenOriginRect
 import io.github.aedev.flow.ui.components.videoplayer.motion.tallVideoMaxHeight
 import io.github.aedev.flow.ui.components.videoplayer.motion.update
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlin.math.roundToInt
 
 /**
@@ -58,7 +59,7 @@ import kotlin.math.roundToInt
  */
 const val MINI_PLAYER_CORNER_RADIUS_DP = 12f
 
-private val MiniPlayerMargin = 8.dp
+private val MiniPlayerMargin = CarLayout.feedMargin(8.dp) // AAOS C6
 
 /**
  * Where the mini player rests while the floating navigation bar is shrunk beside it: its bottom
