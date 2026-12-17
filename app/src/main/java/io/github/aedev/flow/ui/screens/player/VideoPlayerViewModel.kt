@@ -145,6 +145,7 @@ class VideoPlayerViewModel
         val isLoadingMoreComments: StateFlow<Boolean> = comments.isLoadingMore
         val commentSortOptions: StateFlow<List<VideoCommentSort>> = comments.sortOptions
         val commentTotalText: StateFlow<String?> = comments.totalText
+        val commentsDisabled: StateFlow<Boolean> = comments.isDisabled
         val descriptionState: StateFlow<VideoDescriptionPage?> = descriptions.description
         val transcriptState: StateFlow<TranscriptState> = transcripts.state
 
@@ -394,7 +395,7 @@ class VideoPlayerViewModel
             transcripts.clear()
         }
 
-        fun startBackgroundPlayback() = presence.startBackgroundPlayback()
+        fun startBackgroundPlayback(explicit: Boolean = true) = presence.startBackgroundPlayback(explicit)
 
         fun resetDismissState() = presence.resetDismissState()
 
@@ -403,10 +404,10 @@ class VideoPlayerViewModel
         fun resetSessionAndRetry() =
             viewModelScope.launch {
                 resetYouTubeSession()
-                retryLoadVideo()
+                retryLoadVideo(reuseLoadedStreams = false)
             }
 
-        fun retryLoadVideo() {
+        fun retryLoadVideo(reuseLoadedStreams: Boolean = true) {
             val videoId = _uiState.value.cachedVideo?.id ?: return
             Log.d("VideoPlayerViewModel", "Retrying video load for $videoId")
             if (upcomingPremiere.applyCountdown(_uiState.value.cachedVideo ?: return)) {
@@ -418,6 +419,7 @@ class VideoPlayerViewModel
                 return
             }
             recovery.onPlaybackRequested()
+            if (reuseLoadedStreams && recovery.retryInPlace()) return
             playerManager.clearCurrentVideo()
             _uiState.update { it.copy(error = null, errorHint = null, errorOffersSessionReset = false, isLoading = true) }
             loadVideoInfo(videoId, isWifi = detectIsWifi(), forceRefresh = true)
@@ -601,6 +603,18 @@ class VideoPlayerViewModel
             videoId: String,
             sort: VideoCommentSort,
         ) = comments.selectSort(videoId, sort)
+
+        val timedCommentsFollow: StateFlow<Boolean> =
+            playerPreferences.timedCommentsFollow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+        fun setTimedCommentsFollow(enabled: Boolean) {
+            viewModelScope.launch { playerPreferences.setTimedCommentsFollow(enabled) }
+        }
+
+        fun selectTimedComments(
+            videoId: String,
+            orders: List<VideoCommentSort>,
+        ) = comments.selectTimed(videoId, orders)
 
         fun loadCommentReplies(comment: Comment) {
             val videoId = _uiState.value.cachedVideo?.id ?: return

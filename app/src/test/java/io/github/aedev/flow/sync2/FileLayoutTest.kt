@@ -53,7 +53,7 @@ class FileLayoutTest {
         files: FileStore,
     ) {
         g.store.roster.forEach { files.put(StorePaths.roster(it.seq, entryHash(it)), canonicalEntry(it).toByteArray()) }
-        g.store.keys.forEach { (key, wrap) -> files.put(StorePaths.key(key.first, key.second), wrap) }
+        g.store.keys.forEach { (key, wrap) -> files.put(StorePaths.key(key.epoch, key.kc, key.name), wrap) }
     }
 
     private suspend fun TestScope.device(
@@ -83,6 +83,41 @@ class FileLayoutTest {
             server.requests.clear()
             storeB.download(SyncBytes.toHex(g.b.did), 0, objects = true)
             assertTrue("an unchanged Nextcloud folder isn't read again", server.requests.none { it.startsWith("GET flow/dev/") })
+        }
+
+    @Test
+    fun a_store_that_answers_every_path_ends_a_log_at_the_first_file_that_isn_t_its_object() =
+        runTest {
+            val did = SyncBytes.toHex(newMember().did)
+            val answersEverything =
+                object : FileStore {
+                    private var gets = 0
+                    override val location = "memory"
+
+                    override suspend fun get(path: String): ByteArray {
+                        check(++gets < 100) { "the same file was read forever" }
+                        return "<html>Sign in</html>".toByteArray()
+                    }
+
+                    override suspend fun put(
+                        path: String,
+                        bytes: ByteArray,
+                    ) = Unit
+
+                    override suspend fun delete(path: String) = Unit
+
+                    override suspend fun list(folder: String) =
+                        when (folder) {
+                            "dev" -> listOf(did)
+                            "dev/$did/log" -> listOf("0000000000000000")
+                            else -> listOf("0000000000000001.o")
+                        }
+
+                    override suspend fun tag(folder: String): String? = null
+                }
+            val local = heldStore(LinkedGroup(this).deviceDb())
+            FileLayout(answersEverything, SyncBytes.toHex(newMember().did)).pullLogs(local)
+            assertTrue(local.logTips().isEmpty())
         }
 
     @Test
