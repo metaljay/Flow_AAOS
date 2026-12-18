@@ -170,7 +170,11 @@ fun EnhancedMusicScreen(
                     onClick = onRecognizeClick,
                     modifier = Modifier.floatAboveBottomChrome(bottomInsets),
                 ) {
-                    Icon(Icons.Rounded.Mic, stringResource(R.string.recognize_music))
+                    Icon(
+                        Icons.Rounded.Mic,
+                        stringResource(R.string.recognize_music),
+                        Modifier.size(CarLayout.musicIconSize(24.dp)), // AAOS C5
+                    )
                 }
             }
         },

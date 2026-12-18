@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.utils.CarLayout
 
 private val PlayButtonSize = 48.dp
 private val PlayButtonPressedWidth = 60.dp
@@ -65,6 +66,7 @@ fun MediaPlayPauseButton(
             Icon(
                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                modifier = Modifier.size(CarLayout.musicIconSize(24.dp)), // AAOS C5
             )
         }
     }
