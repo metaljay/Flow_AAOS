@@ -4,6 +4,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.settings.SettingAvailability
 import io.github.aedev.flow.ui.components.settings.SettingEntry
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
+import io.github.aedev.flow.utils.CarDisplay
 
 internal object PlaybackIndex {
     private val page = SettingsDestination.PLAYBACK
@@ -505,6 +506,6 @@ internal object PlaybackIndex {
                 musicSideSwipes,
                 musicVideoSwitch,
                 lockScreenPlayer,
-            ) +
+            ).filterNot { CarDisplay.isCar && it === lockScreenPlayer } + // AAOS C12
             PlaybackLyricsIndex.all
 }

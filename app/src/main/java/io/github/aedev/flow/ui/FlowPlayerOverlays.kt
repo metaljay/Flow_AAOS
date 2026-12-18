@@ -250,7 +250,12 @@ internal fun FlowPlayerOverlays(
             )
         }
 
-    val playerMinimized by remember(playerSheetState) { derivedStateOf { playerSheetState.fraction > 0.5f } }
+    val playerMinimized by remember(playerSheetState) {
+        derivedStateOf {
+            playerSheetState.currentValue == PlayerSheetValue.Collapsed &&
+                playerSheetState.isSettled
+        }
+    }
 
     CompositionLocalProvider(
         *mediaNavigationLocals(mediaNavigator),
