@@ -79,7 +79,11 @@ internal fun QueueHeader(
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onShuffleQueue()
                 },
-                modifier = Modifier.size(width = CarLayout.overlayButtonSize(52.dp), height = CarLayout.overlayButtonSize(42.dp)),
+                modifier =
+                    Modifier.size(
+                        width = CarLayout.overlayButtonSize(52.dp), // AAOS C5
+                        height = CarLayout.overlayButtonSize(42.dp), // AAOS C5
+                    ),
                 shape =
                     RoundedCornerShape(
                         topStart = 21.dp,
@@ -112,7 +116,11 @@ internal fun QueueHeader(
             val repeatActive = repeatMode != RepeatMode.OFF
             FilledTonalIconButton(
                 onClick = onCycleRepeat,
-                modifier = Modifier.size(width = CarLayout.overlayButtonSize(52.dp), height = CarLayout.overlayButtonSize(42.dp)),
+                modifier =
+                    Modifier.size(
+                        width = CarLayout.overlayButtonSize(52.dp), // AAOS C5
+                        height = CarLayout.overlayButtonSize(42.dp), // AAOS C5
+                    ),
                 shape =
                     RoundedCornerShape(
                         topStart = 6.dp,
