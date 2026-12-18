@@ -529,7 +529,7 @@ fun FlowApp(
             bottomPadding = bottomPaddingTarget,
             startInset = if (usesNavigationRail && isNavigationRailVisible) navigationRailWidth else 0.dp,
             miniDock = miniPlayerDock,
-            miniPlayerAllowed = CarLayout.miniPlayerAllowed(barOnScreen), // AAOS C6
+            miniPlayerAllowed = CarLayout.miniPlayerAllowed(barOnScreen && currentTab != FlowTab.Search), // AAOS C6
             miniPlayerScale = miniPlayerScale,
             miniPlayerShowSkipControls = miniPlayerShowSkipControls,
             miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,
