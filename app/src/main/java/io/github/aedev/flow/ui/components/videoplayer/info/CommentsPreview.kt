@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
+import io.github.aedev.flow.ui.utils.CarLayout
 import io.github.aedev.flow.utils.formatRichText
 
 private const val DISABLED_CONTENT_ALPHA = 0.38f
@@ -42,7 +43,7 @@ internal fun CommentsPreview(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = CarLayout.feedMargin(12.dp), vertical = 8.dp), // AAOS C6
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

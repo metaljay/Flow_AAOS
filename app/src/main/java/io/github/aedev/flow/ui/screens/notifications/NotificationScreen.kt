@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -57,6 +58,7 @@ import io.github.aedev.flow.ui.components.shared.FlowSectionHeader
 import io.github.aedev.flow.ui.components.shared.FlowSegmentedGap
 import io.github.aedev.flow.ui.components.shared.flowSegmentShape
 import io.github.aedev.flow.ui.components.shared.quickactions.VideoQuickActionsBottomSheet
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -120,12 +122,22 @@ fun NotificationScreen(
                 title = stringResource(R.string.notifications),
                 onBack = onBackClick,
                 actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.notifications_open_settings))
+                    IconButton(onClick = onOpenSettings, modifier = CarLayout.iconButtonModifier()) {
+                        // AAOS C4
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = stringResource(R.string.notifications_open_settings),
+                            modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
+                        )
                     }
                     if (notifications.isNotEmpty()) {
-                        IconButton(onClick = { confirmClear = true }) {
-                            Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.clear_all_notifications))
+                        IconButton(onClick = { confirmClear = true }, modifier = CarLayout.iconButtonModifier()) {
+                            // AAOS C4
+                            Icon(
+                                Icons.Outlined.DeleteSweep,
+                                contentDescription = stringResource(R.string.clear_all_notifications),
+                                modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
+                            )
                         }
                     }
                 },

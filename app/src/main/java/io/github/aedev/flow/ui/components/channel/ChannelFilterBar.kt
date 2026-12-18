@@ -40,6 +40,7 @@ import io.github.aedev.flow.innertube.pages.channel.ChannelFilterGroup
 import io.github.aedev.flow.ui.components.shared.FlowDropdownFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowSearchField
+import io.github.aedev.flow.ui.utils.CarLayout
 
 /**
  * A tab's filter bar. YouTube ships two controls here and they are not interchangeable: a sort menu
@@ -62,7 +63,7 @@ internal fun ChannelFilterBar(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
+                .padding(start = CarLayout.edgePadding(4.dp), end = CarLayout.edgePadding(4.dp), bottom = 8.dp), // AAOS C6
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (searchActive && showListControls) {
@@ -75,11 +76,12 @@ internal fun ChannelFilterBar(
                         .weight(1f)
                         .padding(horizontal = 8.dp),
             )
-            IconButton(onClick = onSearchToggle) {
+            IconButton(onClick = onSearchToggle, modifier = CarLayout.iconButtonModifier()) {
+                // AAOS C4
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(R.string.channel_search_close),
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(CarLayout.iconSize(22.dp)), // AAOS C4
                 )
             }
             return@Row

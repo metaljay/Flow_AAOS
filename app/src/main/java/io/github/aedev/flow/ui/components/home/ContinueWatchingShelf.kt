@@ -159,12 +159,13 @@ private fun ContinueWatchingCard(
         onClick = onClick,
         onLongClick = { showMenu = true },
         trailingContent = {
-            IconButton(onClick = onRemove, modifier = Modifier.skipDpadFocus()) {
+            IconButton(onClick = onRemove, modifier = Modifier.skipDpadFocus().then(CarLayout.iconButtonModifier())) {
+                // AAOS C4
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = removeLabel,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(CarLayout.iconSize(16.dp)), // AAOS C4
                 )
             }
         },

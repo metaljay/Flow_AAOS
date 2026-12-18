@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -53,6 +54,7 @@ import io.github.aedev.flow.ui.components.layout.LocalFlowBottomInsets
 import io.github.aedev.flow.ui.components.layout.floatAboveBottomChrome
 import io.github.aedev.flow.ui.components.layout.topbar.FlowSearchTopBar
 import io.github.aedev.flow.ui.components.layout.topbar.FlowTopBar
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.launch
 
 @Composable
@@ -132,10 +134,12 @@ fun SubscriptionsScreen(
                     autoFocus = false,
                     actions = {
                         Box {
-                            IconButton(onClick = { showSortMenu = true }) {
+                            IconButton(onClick = { showSortMenu = true }, modifier = CarLayout.iconButtonModifier()) {
+                                // AAOS C4
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Sort,
                                     contentDescription = stringResource(R.string.subscriptions_sort_label),
+                                    modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                                 )
                             }
                             DropdownMenu(
@@ -164,10 +168,12 @@ fun SubscriptionsScreen(
                                 }
                             }
                         }
-                        IconButton(onClick = { importLauncher.launch("application/json") }) {
+                        IconButton(onClick = { importLauncher.launch("application/json") }, modifier = CarLayout.iconButtonModifier()) {
+                            // AAOS C4
                             Icon(
                                 imageVector = Icons.Default.Upload,
                                 contentDescription = stringResource(R.string.import_newpipe_backup),
+                                modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                             )
                         }
                     },
@@ -177,17 +183,21 @@ fun SubscriptionsScreen(
                     title = stringResource(R.string.top_bar_subscriptions_title),
                     crowded = true,
                     actions = {
-                        IconButton(onClick = { viewModel.toggleViewMode() }) {
+                        IconButton(onClick = { viewModel.toggleViewMode() }, modifier = CarLayout.iconButtonModifier()) {
+                            // AAOS C4
                             Icon(
                                 imageVector =
                                     if (uiState.isFullWidthView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                                 contentDescription = stringResource(R.string.toggle_view_mode),
+                                modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                             )
                         }
-                        IconButton(onClick = { openManage(false) }) {
+                        IconButton(onClick = { openManage(false) }, modifier = CarLayout.iconButtonModifier()) {
+                            // AAOS C4
                             Icon(
                                 imageVector = Icons.Outlined.Search,
                                 contentDescription = stringResource(R.string.search_subscriptions),
+                                modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                             )
                         }
                     },

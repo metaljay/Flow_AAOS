@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import io.github.aedev.flow.ui.screens.player.state.SheetOnNewVideo
 import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.sheetOnNewVideo
 import io.github.aedev.flow.ui.screens.playon.RemoteMiniBar
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -203,6 +205,7 @@ internal fun FlowPlayerOverlays(
     bottomPadding: Dp,
     startInset: Dp,
     miniDock: MiniPlayerDock?,
+    miniPlayerAllowed: Boolean,
     miniPlayerScale: Float,
     miniPlayerShowSkipControls: Boolean,
     miniPlayerShowNextPrevControls: Boolean,
@@ -247,6 +250,8 @@ internal fun FlowPlayerOverlays(
             )
         }
 
+    val playerMinimized by remember(playerSheetState) { derivedStateOf { playerSheetState.fraction > 0.5f } }
+
     CompositionLocalProvider(
         *mediaNavigationLocals(mediaNavigator),
         LocalMediaOpenOrigins provides openOrigins,
@@ -256,7 +261,7 @@ internal fun FlowPlayerOverlays(
     ) {
         VideoPlayerHost(
             video = activeVideo,
-            isVisible = playerVisible && !isShortsPlayerRoute,
+            isVisible = playerVisible && !isShortsPlayerRoute && (miniPlayerAllowed || !playerMinimized), // AAOS C6
             playerSheetState = playerSheetState,
             bottomPadding = bottomPadding.coerceAtLeast(0.dp),
             startInset = startInset,

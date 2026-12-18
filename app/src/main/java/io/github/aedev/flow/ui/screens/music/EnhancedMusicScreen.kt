@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -46,6 +47,7 @@ import io.github.aedev.flow.ui.components.music.sheet.LocalMusicMenus
 import io.github.aedev.flow.ui.components.shared.FlowErrorState
 import io.github.aedev.flow.ui.components.shared.FlowPullToRefreshBox
 import io.github.aedev.flow.ui.components.shared.MusicScreenShimmerLoading
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import java.util.Random
@@ -155,8 +157,9 @@ fun EnhancedMusicScreen(
             FlowTopBar(
                 title = stringResource(R.string.screen_title_music),
                 actions = {
-                    IconButton(onClick = onSearchClick) {
-                        Icon(Icons.Outlined.Search, stringResource(R.string.search))
+                    IconButton(onClick = onSearchClick, modifier = CarLayout.iconButtonModifier()) {
+                        // AAOS C4
+                        Icon(Icons.Outlined.Search, stringResource(R.string.search), Modifier.size(CarLayout.iconSize(24.dp))) // AAOS C4
                     }
                 },
             )
