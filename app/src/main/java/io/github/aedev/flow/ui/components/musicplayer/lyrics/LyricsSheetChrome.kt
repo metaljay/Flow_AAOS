@@ -68,6 +68,7 @@ import io.github.aedev.flow.data.local.LYRICS_ALIGN_LEFT
 import io.github.aedev.flow.data.local.LYRICS_ALIGN_RIGHT
 import io.github.aedev.flow.ui.components.PlayingWaveform
 import io.github.aedev.flow.ui.components.shared.FlowSpinner
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.delay
 
 internal fun lyricsTextAlignFor(pref: String): TextAlign =
@@ -182,7 +183,7 @@ internal fun LyricsBottomBar(
             onClick = onBack,
             modifier =
                 Modifier
-                    .size(48.dp)
+                    .size(CarLayout.overlayButtonSize(48.dp)) // AAOS C5
                     .graphicsLayer {
                         scaleX = backScale
                         scaleY = backScale
@@ -198,7 +199,7 @@ internal fun LyricsBottomBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.close),
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(CarLayout.musicIconSize(22.dp)), // AAOS C5
             )
         }
 
@@ -245,7 +246,7 @@ internal fun LyricsBottomBar(
 
         FilledTonalIconButton(
             onClick = onMenu,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(CarLayout.overlayButtonSize(48.dp)), // AAOS C5
             shape = CircleShape,
             colors =
                 IconButtonDefaults.filledTonalIconButtonColors(
@@ -256,7 +257,7 @@ internal fun LyricsBottomBar(
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.more_options),
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(CarLayout.musicIconSize(22.dp)), // AAOS C5
             )
         }
     }
@@ -281,10 +282,12 @@ internal fun LyricsResyncButton(
             color = Color.Black.copy(alpha = 0.42f),
             contentColor = accent,
         ) {
-            IconButton(onClick = onClick) {
+            IconButton(onClick = onClick, modifier = CarLayout.iconButtonModifier()) {
+                // AAOS C4
                 Icon(
                     imageVector = Icons.Outlined.Sync,
                     contentDescription = stringResource(R.string.ui_sync_lyrics),
+                    modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                 )
             }
         }

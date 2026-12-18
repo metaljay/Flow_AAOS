@@ -1,6 +1,7 @@
 package io.github.aedev.flow.ui.screens.settings.profiles
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -20,9 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.aedev.flow.R
@@ -37,6 +40,7 @@ import io.github.aedev.flow.ui.components.settings.nav
 import io.github.aedev.flow.ui.components.settings.notice
 import io.github.aedev.flow.ui.components.settings.switch
 import io.github.aedev.flow.ui.screens.settings.index.ProfilesIndex
+import io.github.aedev.flow.ui.utils.CarLayout
 
 private sealed interface ProfileAction {
     val id: String
@@ -180,8 +184,13 @@ private fun ProfileRow(
         supportingContent = status.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
         trailingContent = {
             Box {
-                IconButton(onClick = { menuOpen = true }, enabled = enabled) {
-                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.profiles_more, name))
+                IconButton(onClick = { menuOpen = true }, enabled = enabled, modifier = CarLayout.iconButtonModifier()) {
+                    // AAOS C4
+                    Icon(
+                        Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.profiles_more, name),
+                        modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
+                    )
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     listOfNotNull(

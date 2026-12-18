@@ -52,6 +52,8 @@ object CarLayout {
     private val SkipIconSize = 80.dp
     private val IconButtonSize = 56.dp
     private val IconSize = 32.dp
+    private val MinTouchTarget = IconButtonSize
+    private val MusicIconSize = IconSize
     private val OverlayButtonSize = IconButtonSize
     private val OverlayIconSize = IconSize
     private val CollapseIconSize = 48.dp
@@ -166,6 +168,23 @@ object CarLayout {
     fun iconButtonModifier(): Modifier = if (CarDisplay.isCar) Modifier.size(IconButtonSize) else Modifier
 
     fun iconSize(parent: Dp): Dp = if (CarDisplay.isCar) IconSize else parent
+
+    private val ListRowInset = 4.dp
+
+    /** Full-width list rows (recent searches) end [EdgeClearance] from the edge: their own 12 dp plus this. */
+    fun listRowInset(parent: Dp): Dp = if (CarDisplay.isCar) parent + ListRowInset else parent
+
+    /** The floating video mini player rests only where the bottom tab bar shows, so it never covers settings, the keyboard or downloads. */
+    fun miniPlayerAllowed(barOnScreen: Boolean): Boolean = !CarDisplay.isCar || barOnScreen
+
+    /** The smallest tap area of any Material button, chip, switch or checkbox: the same 56 dp as the top bars' buttons. */
+    fun minTouchTarget(parent: Dp): Dp = if (CarDisplay.isCar) MinTouchTarget else parent
+
+    /** Music player icons (mini bar, second row, lyrics, queue): the same 32 dp as the other car icons. */
+    fun musicIconSize(parent: Dp): Dp = if (CarDisplay.isCar) MusicIconSize else parent
+
+    /** The Shorts floating window never opens on the car, whatever the setting says (OI-11). */
+    fun shortsPipAllowed(parent: Boolean): Boolean = parent && !CarDisplay.isCar
 
     /** The strip under the video that grabs the seek bar. */
     fun seekTouchStrip(parent: Dp): Dp = if (CarDisplay.isCar) SeekTouchStrip else parent

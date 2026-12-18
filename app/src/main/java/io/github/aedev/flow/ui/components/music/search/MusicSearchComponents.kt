@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +43,7 @@ import io.github.aedev.flow.innertube.pages.SearchSummaryKind
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
 import io.github.aedev.flow.ui.components.shared.FlowSearchField
 import io.github.aedev.flow.ui.theme.Dimensions
+import io.github.aedev.flow.ui.utils.CarLayout
 
 /**
  * The music search bar, laid out like the Search tab's: back and mic sit outside the field, and the
@@ -62,14 +64,16 @@ fun MusicSearchBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = BarHorizontalPadding, vertical = BarVerticalPadding),
+                    .padding(horizontal = CarLayout.edgePadding(BarHorizontalPadding), vertical = BarVerticalPadding), // AAOS C6
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BarItemSpacing),
         ) {
-            IconButton(onClick = onBackClick) {
+            IconButton(onClick = onBackClick, modifier = CarLayout.iconButtonModifier()) {
+                // AAOS C4
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(R.string.btn_back),
+                    modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                 )
             }
 
@@ -83,10 +87,12 @@ fun MusicSearchBar(
                 focusRequester = focusRequester,
             )
 
-            IconButton(onClick = onVoiceSearchClick) {
+            IconButton(onClick = onVoiceSearchClick, modifier = CarLayout.iconButtonModifier()) {
+                // AAOS C4
                 Icon(
                     imageVector = Icons.Rounded.Mic,
                     contentDescription = stringResource(R.string.voice_search_cd),
+                    modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
                 )
             }
         }

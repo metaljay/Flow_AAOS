@@ -32,6 +32,7 @@ import io.github.aedev.flow.ui.components.shared.card.rememberCollaboratorChanne
 import io.github.aedev.flow.ui.components.shared.rememberChannelOrganizeActions
 import io.github.aedev.flow.ui.components.shared.rememberDateDisplaySettings
 import io.github.aedev.flow.ui.theme.extendedColors
+import io.github.aedev.flow.ui.utils.CarLayout
 import io.github.aedev.flow.utils.DateContext
 import io.github.aedev.flow.utils.avatarImageIdentityKey
 import io.github.aedev.flow.utils.formatSubscriberCount
@@ -118,7 +119,7 @@ internal fun VideoInfoSection(
         Column(
             modifier =
                 Modifier
-                    .padding(horizontal = InfoPadding)
+                    .padding(horizontal = CarLayout.feedMargin(InfoPadding)) // AAOS C6
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.small)
                     .clickable(onClick = onDescriptionClick),
@@ -193,7 +194,7 @@ internal fun VideoInfoSection(
         Row(
             modifier =
                 Modifier
-                    .padding(horizontal = InfoPadding)
+                    .padding(horizontal = CarLayout.feedMargin(InfoPadding)) // AAOS C6
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -296,7 +297,7 @@ internal fun VideoInfoSection(
             onNoteClick = onNoteClick,
             hasNote = hasNote,
             isDeviceFile = isDeviceFile,
-            contentPadding = PaddingValues(horizontal = InfoPadding),
+            contentPadding = PaddingValues(horizontal = CarLayout.feedMargin(InfoPadding)), // AAOS C6
         )
     }
 

@@ -78,6 +78,7 @@ import io.github.aedev.flow.ui.screens.update.UPDATE_ROUTE
 import io.github.aedev.flow.ui.screens.update.UpdateLaunchEffect
 import io.github.aedev.flow.ui.theme.ThemeMode
 import io.github.aedev.flow.ui.theme.ThemeVariant
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
@@ -528,6 +529,7 @@ fun FlowApp(
             bottomPadding = bottomPaddingTarget,
             startInset = if (usesNavigationRail && isNavigationRailVisible) navigationRailWidth else 0.dp,
             miniDock = miniPlayerDock,
+            miniPlayerAllowed = CarLayout.miniPlayerAllowed(barOnScreen), // AAOS C6
             miniPlayerScale = miniPlayerScale,
             miniPlayerShowSkipControls = miniPlayerShowSkipControls,
             miniPlayerShowNextPrevControls = miniPlayerShowNextPrevControls,

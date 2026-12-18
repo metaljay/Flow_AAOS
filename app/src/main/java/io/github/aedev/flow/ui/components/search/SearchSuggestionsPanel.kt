@@ -38,6 +38,7 @@ import io.github.aedev.flow.ui.components.shared.FlowConfirmDialog
 import io.github.aedev.flow.ui.components.shared.FlowSuggestionRow
 import io.github.aedev.flow.ui.components.shared.FlowSwitchRow
 import io.github.aedev.flow.ui.components.shared.deepFlowStatus
+import io.github.aedev.flow.ui.utils.CarLayout
 
 /**
  * What the search screen shows before a query is submitted: the user's own history first, then
@@ -135,7 +136,7 @@ fun LazyListScope.searchHistoryItems(
         item(key = "history:show-all") {
             TextButton(
                 onClick = onShowAll,
-                modifier = Modifier.padding(start = ShowAllStartPadding),
+                modifier = Modifier.padding(start = CarLayout.edgePadding(ShowAllStartPadding)), // AAOS C6
             ) {
                 Text(stringResource(R.string.recent_searches_show_all))
             }
@@ -147,7 +148,12 @@ fun LazyListScope.searchHistoryItems(
 private fun SearchHistoryHeader(onClearHistory: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = HeaderStartPadding, end = HeaderEndPadding),
+        modifier =
+            Modifier.fillMaxWidth().padding(
+                start = CarLayout.listRowInset(HeaderStartPadding),
+                end = CarLayout.edgePadding(HeaderEndPadding),
+            ),
+        // AAOS C6
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

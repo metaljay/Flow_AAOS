@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.musicplayer.common.readableAccentOn
+import io.github.aedev.flow.ui.utils.CarLayout
 
 private val SegmentFullRadius = 21.dp
 private val SegmentEdgeRadius = 8.dp
@@ -71,7 +72,7 @@ fun PlayerSecondaryActions(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(42.dp),
+                .height(CarLayout.overlayButtonSize(42.dp)), // AAOS C5
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -165,7 +166,7 @@ internal fun RowScope.PlayerToggleButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(CarLayout.musicIconSize(20.dp)), // AAOS C5
         )
     }
 }
@@ -256,7 +257,7 @@ private fun SplitCapsuleButton(
     Box(
         modifier =
             Modifier
-                .size(width = 50.dp, height = 42.dp)
+                .size(width = CarLayout.overlayButtonSize(50.dp), height = CarLayout.overlayButtonSize(42.dp)) // AAOS C5
                 .clip(shape)
                 .background(containerColor)
                 .combinedClickable(
@@ -269,7 +270,7 @@ private fun SplitCapsuleButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = contentColor,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(CarLayout.musicIconSize(22.dp)), // AAOS C5
         )
     }
 }

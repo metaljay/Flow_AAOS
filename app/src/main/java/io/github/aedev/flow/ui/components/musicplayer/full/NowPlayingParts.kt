@@ -40,6 +40,7 @@ import io.github.aedev.flow.player.RepeatMode
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerMainActionButtons
 import io.github.aedev.flow.ui.components.musicplayer.controls.PlayerSecondaryActions
 import io.github.aedev.flow.ui.components.shared.LocalMarqueeEnabled
+import io.github.aedev.flow.ui.utils.CarLayout
 
 internal val PlayerHorizontalPadding = 28.dp
 
@@ -200,7 +201,7 @@ internal fun PlayerActionRow(
         )
         FilledTonalIconButton(
             onClick = onMoreClick,
-            modifier = Modifier.size(42.dp),
+            modifier = Modifier.size(CarLayout.overlayButtonSize(42.dp)), // AAOS C5
             shape = CircleShape,
             colors =
                 IconButtonDefaults.filledTonalIconButtonColors(
@@ -211,7 +212,7 @@ internal fun PlayerActionRow(
             Icon(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = stringResource(R.string.more_options),
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(CarLayout.musicIconSize(22.dp)), // AAOS C5
             )
         }
     }

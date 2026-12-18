@@ -1,5 +1,6 @@
 package io.github.aedev.flow.ui.components.shared
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.aedev.flow.ui.utils.CarLayout
 
 private val EntityImageSize = 28.dp
 
@@ -48,7 +50,7 @@ fun FlowSuggestionRow(
     val label = remember(text, query) { emphasiseCompletion(text, query) }
     ListItem(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.padding(horizontal = CarLayout.listRowInset(0.dp)), // AAOS C6
         leadingContent = {
             if (leadingImageUrl.isNullOrBlank()) {
                 Icon(imageVector = leadingIcon, contentDescription = null)
@@ -76,8 +78,13 @@ fun FlowSuggestionRow(
         trailingContent =
             trailingIcon?.let {
                 {
-                    IconButton(onClick = { onTrailingClick?.invoke() }) {
-                        Icon(imageVector = it, contentDescription = trailingContentDescription)
+                    IconButton(onClick = { onTrailingClick?.invoke() }, modifier = CarLayout.iconButtonModifier()) {
+                        // AAOS C4
+                        Icon(
+                            imageVector = it,
+                            contentDescription = trailingContentDescription,
+                            modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
+                        )
                     }
                 }
             },

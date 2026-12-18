@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.player.RepeatMode
+import io.github.aedev.flow.ui.utils.CarLayout
 
 /** Title, track count, Select, and the shuffle and repeat pair shared by the sheet and the side pane. */
 @Composable
@@ -64,8 +65,13 @@ internal fun QueueHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onSelect) {
-            Icon(Icons.Rounded.Checklist, contentDescription = stringResource(R.string.select_songs))
+        IconButton(onClick = onSelect, modifier = CarLayout.iconButtonModifier()) {
+            // AAOS C4
+            Icon(
+                Icons.Rounded.Checklist,
+                contentDescription = stringResource(R.string.select_songs),
+                modifier = Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
+            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             FilledTonalIconButton(
@@ -73,7 +79,7 @@ internal fun QueueHeader(
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     onShuffleQueue()
                 },
-                modifier = Modifier.size(width = 52.dp, height = 42.dp),
+                modifier = Modifier.size(width = CarLayout.overlayButtonSize(52.dp), height = CarLayout.overlayButtonSize(42.dp)),
                 shape =
                     RoundedCornerShape(
                         topStart = 21.dp,
@@ -100,13 +106,13 @@ internal fun QueueHeader(
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
                     contentDescription = stringResource(R.string.shuffle),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(CarLayout.musicIconSize(20.dp)), // AAOS C5
                 )
             }
             val repeatActive = repeatMode != RepeatMode.OFF
             FilledTonalIconButton(
                 onClick = onCycleRepeat,
-                modifier = Modifier.size(width = 52.dp, height = 42.dp),
+                modifier = Modifier.size(width = CarLayout.overlayButtonSize(52.dp), height = CarLayout.overlayButtonSize(42.dp)),
                 shape =
                     RoundedCornerShape(
                         topStart = 6.dp,
@@ -138,7 +144,7 @@ internal fun QueueHeader(
                             Icons.Rounded.Repeat
                         },
                     contentDescription = stringResource(R.string.repeat),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(CarLayout.musicIconSize(20.dp)), // AAOS C5
                 )
             }
         }

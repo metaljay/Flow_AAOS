@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
 import io.github.aedev.flow.ui.components.shared.FlowFilterChip
+import io.github.aedev.flow.ui.utils.CarLayout
 import kotlin.math.roundToInt
 
 private val ChipRowHeight = 48.dp
@@ -55,7 +56,7 @@ internal fun HomeChipRow(
                     val offset = scrollState.heightOffset.roundToInt()
                     layout(placeable.width, (placeable.height + offset).coerceAtLeast(0)) { placeable.place(0, offset) }
                 }.height(ChipRowHeight),
-        contentPadding = PaddingValues(horizontal = ChipRowPadding),
+        contentPadding = PaddingValues(horizontal = CarLayout.feedMargin(ChipRowPadding)), // AAOS C6
         horizontalArrangement = Arrangement.spacedBy(ChipSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {

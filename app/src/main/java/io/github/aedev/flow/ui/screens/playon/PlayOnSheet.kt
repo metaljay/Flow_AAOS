@@ -30,6 +30,7 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.sync2.live.ConsentAnswer
 import io.github.aedev.flow.ui.components.shared.FlowSheetHeader
 import io.github.aedev.flow.ui.components.shared.quickactions.QuickActionsSheet
+import io.github.aedev.flow.ui.utils.CarLayout
 
 private val SheetPadding = 16.dp
 
@@ -54,14 +55,14 @@ fun PlayOnButton(
     val elsewhere by viewModel.elsewhere.collectAsStateWithLifecycle()
     IconButton(
         onClick = { viewModel.open.value = true },
-        modifier = if (buttonSize != null) modifier.size(buttonSize) else modifier,
+        modifier = if (buttonSize != null) modifier.size(buttonSize) else modifier.then(CarLayout.iconButtonModifier()), // AAOS C4
     ) {
         Icon(
             imageVector = Icons.Outlined.Devices,
             contentDescription =
                 elsewhere?.let { stringResource(R.string.play_on_playing_on, it.name) } ?: stringResource(R.string.play_on_button),
             tint = if (elsewhere != null) MaterialTheme.colorScheme.primary else tint,
-            modifier = if (iconSize != null) Modifier.size(iconSize) else Modifier,
+            modifier = if (iconSize != null) Modifier.size(iconSize) else Modifier.size(CarLayout.iconSize(24.dp)), // AAOS C4
         )
     }
 }

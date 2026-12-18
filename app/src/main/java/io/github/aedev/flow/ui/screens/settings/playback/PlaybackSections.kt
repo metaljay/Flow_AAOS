@@ -30,6 +30,7 @@ import io.github.aedev.flow.ui.screens.settings.index.PlaybackGesturesIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackLyricsIndex
 import io.github.aedev.flow.ui.screens.settings.index.PlaybackShortsIndex
+import io.github.aedev.flow.utils.CarDisplay
 import java.util.Locale
 import kotlin.math.abs
 
@@ -190,8 +191,10 @@ internal fun SettingsListScope.playbackSections(
         switch(PlaybackIndex.resumeFromHeadphones, viewModel.resumeFromHeadphones, viewModel::setResumeFromHeadphones)
         switch(PlaybackIndex.musicSideSwipes, viewModel.musicSideSwipes, viewModel::setMusicSideSwipes)
         switch(PlaybackIndex.musicVideoSwitch, viewModel.musicVideoSwitch, viewModel::setMusicVideoSwitch)
-        entryRow(PlaybackIndex.lockScreenPlayer) { shape ->
-            LockScreenPlayerSwitch(viewModel.lockScreenPlayer, viewModel::setLockScreenPlayer, shape)
+        if (!CarDisplay.isCar) { // AAOS C12
+            entryRow(PlaybackIndex.lockScreenPlayer) { shape ->
+                LockScreenPlayerSwitch(viewModel.lockScreenPlayer, viewModel::setLockScreenPlayer, shape)
+            }
         }
         switch(PlaybackLyricsIndex.lyricsOnLockScreen, viewModel.lyricsOnLockScreen, viewModel::setLyricsOnLockScreen)
         if (state.lyricsOnLockScreen) {

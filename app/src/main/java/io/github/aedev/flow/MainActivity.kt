@@ -51,6 +51,7 @@ import io.github.aedev.flow.ui.startup.FlowRoot
 import io.github.aedev.flow.ui.startup.SplashController
 import io.github.aedev.flow.ui.startup.ThemeSettings
 import io.github.aedev.flow.ui.startup.themeSettings
+import io.github.aedev.flow.ui.utils.CarLayout
 import io.github.aedev.flow.utils.AppLanguageManager
 import io.github.aedev.flow.utils.CarDisplay
 import io.github.aedev.flow.utils.FlowCrashHandler
@@ -493,7 +494,7 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        if (!lifecyclePlaybackPreferences.settings.shortsPipEnabled || isMusicPlaying) return
+        if (!CarLayout.shortsPipAllowed(lifecyclePlaybackPreferences.settings.shortsPipEnabled) || isMusicPlaying) return // AAOS C12
         val shortsPool =
             io.github.aedev.flow.player.shorts.ShortsPlayerPool
                 .getInstance()
