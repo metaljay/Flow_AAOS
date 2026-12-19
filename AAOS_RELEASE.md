@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **55 (2.2.36)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-19; media card fix: only the home screen counts as the car, Car media card block in About; not yet tested on the car) |
+| **Last uploaded to Play** | **56 (2.2.37)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-19; no video sound off screen on the car (no Play in background, the card's play button shows "Open Flow" for a video while Flow is off screen; Music keeps playing), card text fixes and probes in Settings › About › Car media card (C8, C12); not yet tested on the car) |
 | App name for bundle files | `Flow` |
 | Release application ID | `com.JF_Flow` |
 | Version file | `app/build.gradle.kts` (`versionCode`, `versionName`) |
