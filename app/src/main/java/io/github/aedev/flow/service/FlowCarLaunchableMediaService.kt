@@ -36,7 +36,6 @@ object FlowCarMediaServices {
     internal const val KEY_RELINK_OUTCOME = "relink_outcome"
     internal const val KEY_RESTORED_AT_MS = "restored_at_ms"
     internal const val MAX_ROOT_CLIENTS = 6
-    internal const val CAR_MEDIA_PACKAGE = "com.android.car.media"
 
     /** Wall clock, replaceable in host tests. */
     internal var clockMs: () -> Long = { System.currentTimeMillis() }
@@ -83,13 +82,16 @@ object FlowCarMediaServices {
         return resolved?.takeIf { it != "android" }
     }
 
-    /** True for the car media app and the home-screen app (the default one, or any client offering a HOME screen); never Flow. */
+    /**
+     * True only for the home-screen app (the default one, or any client offering a HOME screen): the card's link is the
+     * launcher's. Never Flow, a phone's Bluetooth, or `com.android.car.media`, which binds when the app icon opens Flow
+     * through it while the launcher's link can still be dead.
+     */
     internal fun isCarClient(
         context: Context,
         clientPackage: String,
     ): Boolean {
         if (clientPackage == context.packageName) return false
-        if (clientPackage == CAR_MEDIA_PACKAGE) return true
         if (clientPackage == homePackage(context)) return true
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(clientPackage)
         return runCatching { context.packageManager.queryIntentActivities(homeIntent, 0).isNotEmpty() }.getOrDefault(false)
@@ -97,7 +99,7 @@ object FlowCarMediaServices {
 
     /**
      * Called by the browse service's onGetRoot (binder thread). Remembers the client (last [MAX_ROOT_CLIENTS], in the
-     * card's preferences) and counts it as the car only when it is the home-screen app or the car media app.
+     * card's preferences) and counts it as the car only when it is the home-screen app.
      */
     @Synchronized
     internal fun onRootClient(

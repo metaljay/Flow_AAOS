@@ -158,13 +158,13 @@ class FlowCarMediaServicesTest {
     }
 
     @Test
-    fun `the car media app counts as the car and the skip is recorded`() {
+    fun `the car media app opening Flow does not count as the card's link so the switch still runs`() {
         carFeature()
         FlowCarMediaServices.apply(context)
         FlowCarMediaServices.onRootClient(context, "com.android.car.media")
-        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isFalse()
-        assertOnlyOn(twinA)
-        assertThat(outcome()).isEqualTo("skipped|car already linked by com.android.car.media")
+        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isTrue()
+        assertOnlyOn(twinB)
+        assertThat(outcome()).startsWith("ran|")
     }
 
     @Test
