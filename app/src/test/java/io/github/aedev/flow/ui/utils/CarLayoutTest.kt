@@ -195,9 +195,14 @@ class CarLayoutTest {
     }
 
     @Test
-    fun `on the car an explicit play in background request still keeps playing`() {
-        assertThat(keepsPlaying(setting = true, explicit = true, isCar = true)).isTrue()
-        assertThat(keepsPlaying(setting = false, explicit = true, isCar = true)).isTrue()
+    fun `on the car an explicit play in background request does not keep playing either`() {
+        assertThat(keepsPlaying(setting = true, explicit = true, isCar = true)).isFalse()
+        assertThat(keepsPlaying(setting = false, explicit = true, isCar = true)).isFalse()
+    }
+
+    @Test
+    fun `off the car an explicit play in background request still keeps playing`() {
+        assertThat(keepsPlaying(setting = false, explicit = true, isCar = false)).isTrue()
     }
 
     @Test

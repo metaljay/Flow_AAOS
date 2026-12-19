@@ -29,11 +29,12 @@ object BackgroundPlaybackPolicy {
         backgroundPlaybackPreferenceEnabled: Boolean,
         explicitBackgroundPlaybackActive: Boolean,
         hasActiveVideo: Boolean,
-        // AAOS C12: the car pauses on leaving whatever the Background play setting says; tests pass this in.
+        // AAOS C12: on the car a video never plays on once Flow leaves the screen; tests pass this in.
         isCar: Boolean = CarDisplay.isCar,
     ): Boolean =
         hasActiveVideo &&
-            ((backgroundPlaybackPreferenceEnabled && !isCar) || explicitBackgroundPlaybackActive) // AAOS C12
+            !isCar && // AAOS C12
+            (backgroundPlaybackPreferenceEnabled || explicitBackgroundPlaybackActive)
 
     /** A video sent to the background on purpose stays when the activity goes, even paused, so the notification can resume it (#1699). */
     fun shouldKeepPausedVideo(

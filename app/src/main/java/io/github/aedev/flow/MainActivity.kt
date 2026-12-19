@@ -428,7 +428,7 @@ class MainActivity : ComponentActivity() {
             if (cachedAppUiRoot == AppUiRoot.MOBILE) {
                 releaseOrientationLock()
             }
-            if (!lifecyclePlaybackPreferences.settings.shortsBackgroundPlay) {
+            if (CarDisplay.isCar || !lifecyclePlaybackPreferences.settings.shortsBackgroundPlay) { // AAOS C12
                 pauseShortsPlayers()
             }
 

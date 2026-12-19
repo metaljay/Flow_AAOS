@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.aedev.flow.R
+import io.github.aedev.flow.utils.CarDisplay
 import io.github.aedev.flow.utils.formatViewCount
 
 private val ActionSpacing = 8.dp
@@ -124,12 +125,14 @@ internal fun VideoActionRow(
             }
         }
 
-        item {
-            ActionButton(
-                icon = Icons.Outlined.Headphones,
-                label = stringResource(R.string.player_action_background),
-                onClick = onBackgroundPlayClick,
-            )
+        if (!CarDisplay.isCar) { // AAOS C12: no Play in background on the car
+            item {
+                ActionButton(
+                    icon = Icons.Outlined.Headphones,
+                    label = stringResource(R.string.player_action_background),
+                    onClick = onBackgroundPlayClick,
+                )
+            }
         }
 
         item {
@@ -165,12 +168,14 @@ private fun LazyListScope.deviceFileActions(
     onBackgroundPlayClick: () -> Unit,
     onShareClick: () -> Unit,
 ) {
-    item {
-        ActionButton(
-            icon = Icons.Outlined.Headphones,
-            label = stringResource(R.string.player_action_background),
-            onClick = onBackgroundPlayClick,
-        )
+    if (!CarDisplay.isCar) { // AAOS C12: no Play in background on the car
+        item {
+            ActionButton(
+                icon = Icons.Outlined.Headphones,
+                label = stringResource(R.string.player_action_background),
+                onClick = onBackgroundPlayClick,
+            )
+        }
     }
     item {
         ActionButton(
