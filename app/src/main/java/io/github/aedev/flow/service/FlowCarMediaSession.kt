@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaDescription
@@ -35,6 +36,10 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -55,6 +60,7 @@ object FlowCarMediaSession {
     private const val KEY_ARTWORK_URL = "artwork_url"
     private const val KEY_POSITION_MS = "position_ms"
     private const val KEY_DURATION_MS = "duration_ms"
+    private const val FEATURE_CAR_TEMPLATES_HOST_MEDIA = "android.software.car.templates_host.media"
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
     private const val OPEN_APP_PROMPT_MS = 15_000L
@@ -192,6 +198,64 @@ object FlowCarMediaSession {
             )
         publishMetadata(context)
         publishPlaybackState(context)
+        prefs.edit().putLong(FlowCarMediaServices.KEY_RESTORED_AT_MS, FlowCarMediaServices.clockMs()).apply()
+    }
+
+    /**
+     * Read-only text for the "Car media card" block in Settings, About. Null unless this is a car, so phones show
+     * nothing. An English diagnostic to photograph in the car; sends nothing.
+     */
+    fun statusText(context: Context): String? {
+        val appContext = context.applicationContext
+        val pm = appContext.packageManager
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return null
+        val time = DateTimeFormatter.ofPattern("d MMM HH:mm:ss", Locale.US).withZone(ZoneId.systemDefault())
+
+        fun at(ms: Long) = time.format(Instant.ofEpochMilli(ms))
+        val prefs = prefs(appContext)
+        val clients = FlowCarMediaServices.readRootClients(appContext)
+
+        fun describe(raw: String): String {
+            val rest = raw.substringAfter('|', "")
+            return if (raw.substringBefore('|') == "ran") "ran at ${at(rest.toLongOrNull() ?: 0L)}" else "skipped: $rest"
+        }
+        val outcome = FlowCarMediaServices.relinkOutcome
+        val lastOutcome = prefs.getString(FlowCarMediaServices.KEY_RELINK_OUTCOME, null)
+        val switchLine =
+            when {
+                outcome != null -> "Twin switch this session: ${describe(outcome)}"
+                lastOutcome != null -> "Twin switch: not yet this session (last: ${describe(lastOutcome)})"
+                else -> "Twin switch: not yet this session"
+            }
+        val restored = prefs.getLong(FlowCarMediaServices.KEY_RESTORED_AT_MS, 0L)
+        val current = session
+        val state = current?.controller?.playbackState?.state
+        val hasTitle =
+            !current
+                ?.controller
+                ?.metadata
+                ?.getString(MediaMetadata.METADATA_KEY_TITLE)
+                .isNullOrBlank()
+        val stateName =
+            when (state) {
+                PlaybackState.STATE_PLAYING -> "playing"
+                PlaybackState.STATE_PAUSED -> "paused"
+                PlaybackState.STATE_BUFFERING -> "buffering"
+                PlaybackState.STATE_ERROR -> "error"
+                PlaybackState.STATE_NONE, null -> "no state"
+                else -> "state $state"
+            }
+        return buildString {
+            appendLine("Car media feature: ${if (pm.hasSystemFeature(FEATURE_CAR_TEMPLATES_HOST_MEDIA)) "yes" else "no"}")
+            appendLine("Media service on: ${FlowCarMediaServices.twinName(appContext)}")
+            appendLine("Home app: ${FlowCarMediaServices.homePackage(appContext) ?: "unknown"}")
+            appendLine("Last apps that connected (${clients.size} of ${FlowCarMediaServices.MAX_ROOT_CLIENTS}):")
+            if (clients.isEmpty()) appendLine("  none yet")
+            clients.asReversed().forEach { (pkg, ms) -> appendLine("  $pkg, ${at(ms)}") }
+            appendLine(switchLine)
+            appendLine("Saved item restored: ${if (restored > 0L) at(restored) else "not yet"}")
+            append("Session: ${if (current == null) "not created" else stateName}, title: ${if (hasTitle) "yes" else "no"}")
+        }
     }
 
     /** Root folder so the car's media screen shows a "Continue" tab instead of an empty list. */
@@ -514,7 +578,7 @@ object FlowCarMediaSession {
         )
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    internal fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private fun artworkFile(context: Context) = File(context.applicationContext.filesDir, ARTWORK_FILE_NAME)
 }

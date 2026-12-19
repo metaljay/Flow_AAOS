@@ -3,7 +3,10 @@ package io.github.aedev.flow.service
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -140,5 +143,91 @@ class FlowCarMediaServicesTest {
         assertOnlyOn(twinB)
         val named = FlowCarMediaSession.browseExtras(context).getString(key)
         assertThat(named).isEqualTo(twinB.className)
+    }
+
+    private fun outcome() = FlowCarMediaServices.relinkOutcome
+
+    @Test
+    fun `a phone on Bluetooth does not count as the car so the switch still runs`() {
+        carFeature()
+        FlowCarMediaServices.apply(context)
+        FlowCarMediaServices.onRootClient(context, "com.android.bluetooth")
+        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isTrue()
+        assertOnlyOn(twinB)
+        assertThat(outcome()).startsWith("ran|")
+    }
+
+    @Test
+    fun `the car media app counts as the car and the skip is recorded`() {
+        carFeature()
+        FlowCarMediaServices.apply(context)
+        FlowCarMediaServices.onRootClient(context, "com.android.car.media")
+        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isFalse()
+        assertOnlyOn(twinA)
+        assertThat(outcome()).isEqualTo("skipped|car already linked by com.android.car.media")
+    }
+
+    @Test
+    fun `the home app counts as the car`() {
+        carFeature()
+        FlowCarMediaServices.apply(context)
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        shadowOf(pm).addResolveInfoForIntent(
+            home,
+            ResolveInfo().apply {
+                activityInfo =
+                    ActivityInfo().apply {
+                        packageName = "com.volvocars.launcher"
+                        name = "Home"
+                    }
+            },
+        )
+        FlowCarMediaServices.onRootClient(context, "com.volvocars.launcher")
+        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isFalse()
+        assertThat(outcome()).isEqualTo("skipped|car already linked by com.volvocars.launcher")
+    }
+
+    @Test
+    fun `Flow's own package is not counted`() {
+        carFeature()
+        FlowCarMediaServices.apply(context)
+        FlowCarMediaServices.onRootClient(context, context.packageName)
+        assertThat(FlowCarMediaServices.relinkIfNeeded(context)).isTrue()
+    }
+
+    @Test
+    fun `no car media feature records its own skip reason`() {
+        FlowCarMediaServices.apply(context)
+        FlowCarMediaServices.relinkIfNeeded(context)
+        assertThat(outcome()).isEqualTo("skipped|no car media feature")
+    }
+
+    @Test
+    fun `the client list keeps the newest six`() {
+        (1..8).forEach { FlowCarMediaServices.onRootClient(context, "pkg.n$it") }
+        assertThat(FlowCarMediaServices.readRootClients(context).map { it.first })
+            .containsExactly("pkg.n3", "pkg.n4", "pkg.n5", "pkg.n6", "pkg.n7", "pkg.n8")
+            .inOrder()
+    }
+
+    @Test
+    fun `status text is null without the automotive feature`() {
+        FlowCarMediaServices.onRootClient(context, "com.android.bluetooth")
+        assertThat(FlowCarMediaSession.statusText(context)).isNull()
+    }
+
+    @Test
+    fun `status text lists clients, the service and the switch outcome on a car`() {
+        shadowOf(pm).setSystemFeature(PackageManager.FEATURE_AUTOMOTIVE, true)
+        carFeature()
+        FlowCarMediaServices.apply(context)
+        FlowCarMediaServices.clockMs = { 1_000_000L }
+        FlowCarMediaServices.onRootClient(context, "com.android.bluetooth")
+        FlowCarMediaServices.relinkIfNeeded(context)
+        val text = FlowCarMediaSession.statusText(context)!!
+        assertThat(text).contains("Car media feature: yes")
+        assertThat(text).contains("Media service on: twin B")
+        assertThat(text).contains("com.android.bluetooth")
+        assertThat(text).contains("Twin switch this session: ran at")
     }
 }

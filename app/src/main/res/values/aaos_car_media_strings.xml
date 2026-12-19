@@ -9,4 +9,5 @@
     <string name="aaos_car_readout_media" translatable="false">Media screen</string>
     <string name="aaos_car_readout_hidden" translatable="false">Not visible to apps</string>
     <string name="aaos_car_readout_package_value" translatable="false">%1$s (%2$s)</string>
+    <string name="aaos_car_media_card_section" translatable="false">Car media card</string>
 </resources>

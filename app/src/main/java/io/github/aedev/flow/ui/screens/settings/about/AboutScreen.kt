@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
+import io.github.aedev.flow.service.FlowCarMediaSession
 import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
@@ -75,6 +76,8 @@ internal fun AboutScreen(
     val uriHandler = LocalUriHandler.current
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
     val open = { url: String -> runCatching { uriHandler.openUri(url) } }
+    val context = LocalContext.current
+    val carMediaStatus = remember { FlowCarMediaSession.statusText(context) } // AAOS
 
     SettingsPage(
         title = stringResource(R.string.settings_item_about_flow),
@@ -112,6 +115,12 @@ internal fun AboutScreen(
                 onClick = { dialog = AboutDialog.DEVICE },
             )
         }
+        // AAOS: read-only car media card diagnostic, shown on the car only
+        group(key = "about.carMediaCard", header = R.string.aaos_car_media_card_section) {
+            if (carMediaStatus != null) {
+                row("about.carMediaCard.status") { shape -> CarMediaStatusRow(shape = shape, text = carMediaStatus) }
+            }
+        }
     }
 
     when (dialog) {
@@ -119,6 +128,22 @@ internal fun AboutScreen(
         AboutDialog.DEVICE -> DeviceInfoDialog(onDismiss = { dialog = null })
         AboutDialog.NOTICES -> NoticesDialog(onDismiss = { dialog = null })
         null -> Unit
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CarMediaStatusRow(
+    shape: Shape,
+    text: String,
+) {
+    SegmentedListItem(
+        onClick = {},
+        enabled = false,
+        shapes = ListItemDefaults.shapes(shape = shape),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
