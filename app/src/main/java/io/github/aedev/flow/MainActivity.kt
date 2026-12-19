@@ -41,6 +41,7 @@ import io.github.aedev.flow.player.LifecyclePlaybackPreferences
 import io.github.aedev.flow.player.MemoryPressurePolicy
 import io.github.aedev.flow.player.PictureInPictureHelper
 import io.github.aedev.flow.player.PipQueueNavigation
+import io.github.aedev.flow.service.FlowCarMediaProbes
 import io.github.aedev.flow.sync2.service.LinkedSyncWorker
 import io.github.aedev.flow.ui.IncomingIntents
 import io.github.aedev.flow.ui.IncomingLinks
@@ -579,7 +580,10 @@ class MainActivity : ComponentActivity() {
             playerState.currentVideoId != null &&
                 (playerState.playWhenReady || playerState.isPlaying || playerState.isBuffering)
 
-        if (!hasActiveVideo) return
+        if (!hasActiveVideo) {
+            FlowCarMediaProbes.recordLeave(this, videoActive = false, videoKept = false) // AAOS C8
+            return
+        }
 
         val shouldKeepBackgroundPlayback =
             BackgroundPlaybackPolicy.shouldKeepPlaybackInBackground(
@@ -587,6 +591,7 @@ class MainActivity : ComponentActivity() {
                 explicitBackgroundPlaybackActive = GlobalPlayerState.isExplicitBackgroundPlaybackActive.value,
                 hasActiveVideo = hasActiveVideo,
             )
+        FlowCarMediaProbes.recordLeave(this, videoActive = true, videoKept = shouldKeepBackgroundPlayback) // AAOS C8
 
         if (shouldKeepBackgroundPlayback) {
             videoLifecycleLog("handleBackgroundPlaybackOnStop handoff")

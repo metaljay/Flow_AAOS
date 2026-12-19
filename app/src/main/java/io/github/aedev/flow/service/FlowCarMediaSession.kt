@@ -5,7 +5,6 @@ import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaDescription
@@ -14,12 +13,15 @@ import android.media.browse.MediaBrowser
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import io.github.aedev.flow.R
@@ -36,9 +38,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
@@ -60,7 +59,6 @@ object FlowCarMediaSession {
     private const val KEY_ARTWORK_URL = "artwork_url"
     private const val KEY_POSITION_MS = "position_ms"
     private const val KEY_DURATION_MS = "duration_ms"
-    private const val FEATURE_CAR_TEMPLATES_HOST_MEDIA = "android.software.car.templates_host.media"
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
     private const val OPEN_APP_PROMPT_MS = 15_000L
@@ -76,7 +74,9 @@ object FlowCarMediaSession {
     const val LAST_PLAYED_MEDIA_ID = "flow_last_played"
     const val CONTINUE_ID = "flow_continue"
 
-    private enum class Kind { VIDEO, MUSIC }
+    internal enum class Kind { VIDEO, MUSIC }
+
+    private const val QUEUE_ITEM_ID = 1L
 
     private data class Item(
         val kind: Kind,
@@ -201,62 +201,8 @@ object FlowCarMediaSession {
         prefs.edit().putLong(FlowCarMediaServices.KEY_RESTORED_AT_MS, FlowCarMediaServices.clockMs()).apply()
     }
 
-    /**
-     * Read-only text for the "Car media card" block in Settings, About. Null unless this is a car, so phones show
-     * nothing. An English diagnostic to photograph in the car; sends nothing.
-     */
-    fun statusText(context: Context): String? {
-        val appContext = context.applicationContext
-        val pm = appContext.packageManager
-        if (!pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return null
-        val time = DateTimeFormatter.ofPattern("d MMM HH:mm:ss", Locale.US).withZone(ZoneId.systemDefault())
-
-        fun at(ms: Long) = time.format(Instant.ofEpochMilli(ms))
-        val prefs = prefs(appContext)
-        val clients = FlowCarMediaServices.readRootClients(appContext)
-
-        fun describe(raw: String): String {
-            val rest = raw.substringAfter('|', "")
-            return if (raw.substringBefore('|') == "ran") "ran at ${at(rest.toLongOrNull() ?: 0L)}" else "skipped: $rest"
-        }
-        val outcome = FlowCarMediaServices.relinkOutcome
-        val lastOutcome = prefs.getString(FlowCarMediaServices.KEY_RELINK_OUTCOME, null)
-        val switchLine =
-            when {
-                outcome != null -> "Twin switch this session: ${describe(outcome)}"
-                lastOutcome != null -> "Twin switch: not yet this session (last: ${describe(lastOutcome)})"
-                else -> "Twin switch: not yet this session"
-            }
-        val restored = prefs.getLong(FlowCarMediaServices.KEY_RESTORED_AT_MS, 0L)
-        val current = session
-        val state = current?.controller?.playbackState?.state
-        val hasTitle =
-            !current
-                ?.controller
-                ?.metadata
-                ?.getString(MediaMetadata.METADATA_KEY_TITLE)
-                .isNullOrBlank()
-        val stateName =
-            when (state) {
-                PlaybackState.STATE_PLAYING -> "playing"
-                PlaybackState.STATE_PAUSED -> "paused"
-                PlaybackState.STATE_BUFFERING -> "buffering"
-                PlaybackState.STATE_ERROR -> "error"
-                PlaybackState.STATE_NONE, null -> "no state"
-                else -> "state $state"
-            }
-        return buildString {
-            appendLine("Car media feature: ${if (pm.hasSystemFeature(FEATURE_CAR_TEMPLATES_HOST_MEDIA)) "yes" else "no"}")
-            appendLine("Media service on: ${FlowCarMediaServices.twinName(appContext)}")
-            appendLine("Home app: ${FlowCarMediaServices.homePackage(appContext) ?: "unknown"}")
-            appendLine("Last apps that connected (${clients.size} of ${FlowCarMediaServices.MAX_ROOT_CLIENTS}):")
-            if (clients.isEmpty()) appendLine("  none yet")
-            clients.asReversed().forEach { (pkg, ms) -> appendLine("  $pkg, ${at(ms)}") }
-            appendLine(switchLine)
-            appendLine("Saved item restored: ${if (restored > 0L) at(restored) else "not yet"}")
-            append("Session: ${if (current == null) "not created" else stateName}, title: ${if (hasTitle) "yes" else "no"}")
-        }
-    }
+    /** Read-only text for the "Car media card" block in Settings, About; null unless this is a car. See [FlowCarMediaProbes]. */
+    fun statusText(context: Context): String? = FlowCarMediaProbes.statusText(context, session)
 
     /** Root folder so the car's media screen shows a "Continue" tab instead of an empty list. */
     fun continueFolder(context: Context): MediaBrowser.MediaItem =
@@ -320,24 +266,25 @@ object FlowCarMediaSession {
 
     private val callback =
         object : MediaSession.Callback() {
-            override fun onPlay() = handlePlay()
+            override fun onPlay() = handlePlay("play")
 
             override fun onPlayFromMediaId(
                 mediaId: String?,
                 extras: Bundle?,
-            ) = handlePlay()
+            ) = handlePlay("play from id")
 
             override fun onPause() {
-                when (item?.kind) {
-                    Kind.VIDEO -> EnhancedPlayerManager.getInstance().getPlayer()?.pause()
-                    Kind.MUSIC -> EnhancedMusicPlayerManager.pause()
-                    null -> Unit
-                }
+                recordCommand("pause")
+                pauseCurrent()
             }
 
-            override fun onStop() = onPause()
+            override fun onStop() {
+                recordCommand("stop")
+                pauseCurrent()
+            }
 
             override fun onSeekTo(pos: Long) {
+                recordCommand("seek")
                 when (item?.kind) {
                     Kind.VIDEO -> EnhancedPlayerManager.getInstance().getPlayer()?.seekTo(pos.coerceAtLeast(0L))
                     Kind.MUSIC -> EnhancedMusicPlayerManager.seekTo(pos.coerceAtLeast(0L))
@@ -346,30 +293,63 @@ object FlowCarMediaSession {
             }
 
             override fun onSkipToNext() {
+                recordCommand("next")
                 if (item?.kind == Kind.MUSIC) EnhancedMusicPlayerManager.player?.seekToNext()
             }
 
             override fun onSkipToPrevious() {
+                recordCommand("previous")
                 if (item?.kind == Kind.MUSIC) EnhancedMusicPlayerManager.player?.seekToPrevious()
             }
         }
 
-    private fun handlePlay() {
-        val ctx = appContext ?: return
+    private fun pauseCurrent() {
         when (item?.kind) {
-            Kind.VIDEO -> {
-                val player = EnhancedPlayerManager.getInstance().getPlayer()
-                if (player != null && player.mediaItemCount > 0) player.play() else showOpenAppPrompt(ctx)
-            }
+            Kind.VIDEO -> EnhancedPlayerManager.getInstance().getPlayer()?.pause()
+            Kind.MUSIC -> EnhancedMusicPlayerManager.pause()
+            null -> Unit
+        }
+    }
 
-            Kind.MUSIC -> {
-                val player = EnhancedMusicPlayerManager.player
-                if (player != null && player.mediaItemCount > 0) EnhancedMusicPlayerManager.play() else resumeMusic(ctx)
-            }
+    /** The package of the app that sent the command being handled; only valid inside a session callback. */
+    private fun controllerPackage(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) session?.currentControllerInfo?.packageName ?: "unknown" else "unknown"
 
-            null -> {
-                showOpenAppPrompt(ctx)
+    private fun recordCommand(command: String) {
+        appContext?.let { FlowCarMediaProbes.recordCommand(it, controllerPackage(), command) }
+    }
+
+    private fun appOnScreen() =
+        ProcessLifecycleOwner
+            .get()
+            .lifecycle.currentState
+            .isAtLeast(Lifecycle.State.STARTED)
+
+    private fun handlePlay(command: String) {
+        val ctx = appContext ?: return
+        recordCommand(command)
+        val kind = item?.kind
+        val onScreen = appOnScreen()
+        val hasItem =
+            when (kind) {
+                Kind.VIDEO -> (EnhancedPlayerManager.getInstance().getPlayer()?.mediaItemCount ?: 0) > 0
+                Kind.MUSIC -> (EnhancedMusicPlayerManager.player?.mediaItemCount ?: 0) > 0
+                null -> false
             }
+        val action = FlowCarMediaPolicy.playAction(kind, onScreen, hasItem)
+        when (action) {
+            CarPlayAction.PLAY -> if (kind == Kind.VIDEO) EnhancedPlayerManager.getInstance().play() else EnhancedMusicPlayerManager.play()
+            CarPlayAction.OPEN_APP_PROMPT -> showOpenAppPrompt(ctx)
+            CarPlayAction.RESUME_MUSIC -> resumeMusic(ctx)
+        }
+        if (!onScreen) {
+            val result =
+                when (action) {
+                    CarPlayAction.OPEN_APP_PROMPT -> "open-app prompt shown"
+                    CarPlayAction.RESUME_MUSIC -> "music resumed from saved queue"
+                    CarPlayAction.PLAY -> "${kind?.name?.lowercase(Locale.US) ?: "item"} played"
+                }
+            FlowCarMediaProbes.recordOffScreenPlay(ctx, controllerPackage(), result)
         }
     }
 
@@ -426,26 +406,44 @@ object FlowCarMediaSession {
 
     private fun publishMetadata(context: Context) {
         val current = item ?: return
+        val text =
+            FlowCarMediaPolicy.cardText(
+                title = current.title,
+                subtitle = current.subtitle,
+                savedTitle = prefs(context).getString(KEY_TITLE, null),
+                appName = context.applicationInfo.loadLabel(context.packageManager).toString(),
+            )
         val builder =
             MediaMetadata
                 .Builder()
                 .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, LAST_PLAYED_MEDIA_ID)
-                .putString(MediaMetadata.METADATA_KEY_TITLE, current.title)
-                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, current.title)
-        current.subtitle?.let { subtitle ->
-            builder.putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
-            builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
-        }
+                .putString(MediaMetadata.METADATA_KEY_TITLE, text.title)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, text.title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, text.subtitle)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, text.subtitle)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, text.album)
         // AAOS only shows artwork from a local content:// URI, so the saved image is served by FlowCarMediaArtworkProvider.
-        artworkContentUri(context)?.toString()?.let { uri ->
+        val artwork = artworkContentUri(context)
+        artwork?.toString()?.let { uri ->
             builder.putString(MediaMetadata.METADATA_KEY_ART_URI, uri)
             builder.putString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, uri)
             builder.putString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI, uri)
         }
         if (playback.durationMs > 0L) builder.putLong(MediaMetadata.METADATA_KEY_DURATION, playback.durationMs)
         val mediaSession = get(context)
-        runCatching { mediaSession.setMetadata(builder.build()) }
-            .onFailure { error -> Log.w(TAG, "Failed to publish metadata", error) }
+        // Some car strips read the queue instead of the metadata, so it holds the same single item.
+        val queueDescription =
+            MediaDescription
+                .Builder()
+                .setMediaId(LAST_PLAYED_MEDIA_ID)
+                .setTitle(text.title)
+                .setSubtitle(text.subtitle)
+                .setIconUri(artwork)
+                .build()
+        runCatching {
+            mediaSession.setMetadata(builder.build())
+            mediaSession.setQueue(listOf(MediaSession.QueueItem(queueDescription, QUEUE_ITEM_ID)))
+        }.onFailure { error -> Log.w(TAG, "Failed to publish metadata", error) }
         mediaSession.isActive = true
     }
 
@@ -472,6 +470,7 @@ object FlowCarMediaSession {
             PlaybackState
                 .Builder()
                 .setActions(actions)
+                .setActiveQueueItemId(QUEUE_ITEM_ID)
                 .setState(state, current.positionMs.coerceAtLeast(0L), if (current.isPlaying) 1f else 0f, SystemClock.elapsedRealtime())
                 .build(),
         )
@@ -485,10 +484,11 @@ object FlowCarMediaSession {
         if (prefs.getString(KEY_ARTWORK_URL, null) != next.artworkUrl) {
             runCatching { artworkFile(context).delete() }
         }
+        // A blank title never replaces the last good one, which the card falls back to.
+        if (next.title.isNotBlank()) prefs.edit().putString(KEY_TITLE, next.title).apply()
         prefs
             .edit()
             .putString(KEY_KIND, next.kind.name)
-            .putString(KEY_TITLE, next.title)
             .putString(KEY_SUBTITLE, next.subtitle)
             .putString(KEY_ARTWORK_URL, next.artworkUrl)
             .apply()
