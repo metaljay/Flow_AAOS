@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **54 (2.2.35)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-18; car sizing fixes for the v3.0.5 screens; not yet tested on the car) |
+| **Last uploaded to Play** | **55 (2.2.36)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-19; media card fix: only the home screen counts as the car, Car media card block in About; not yet tested on the car) |
 | App name for bundle files | `Flow` |
 | Release application ID | `com.JF_Flow` |
 | Version file | `app/build.gradle.kts` (`versionCode`, `versionName`) |
