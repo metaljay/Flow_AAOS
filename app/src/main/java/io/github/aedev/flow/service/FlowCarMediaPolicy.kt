@@ -1,5 +1,7 @@
 package io.github.aedev.flow.service
 
+import android.media.session.PlaybackState
+
 internal enum class CarPlayAction { PLAY, OPEN_APP_PROMPT, RESUME_MUSIC }
 
 internal data class CarCardText(
@@ -39,6 +41,34 @@ internal object FlowCarMediaPolicy {
             album = shownSubtitle,
         )
     }
+
+    /**
+     * The car's bottom strip shows play/pause and one more listed button. Stop is left off the list so a song gets
+     * Next there, like the car's radio; the car still sends Stop when it switches apps, and the session still obeys it.
+     */
+    fun carActions(kind: FlowCarMediaSession.Kind?): Long {
+        val base =
+            PlaybackState.ACTION_PLAY or
+                PlaybackState.ACTION_PAUSE or
+                PlaybackState.ACTION_PLAY_PAUSE or
+                PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or
+                PlaybackState.ACTION_SEEK_TO
+        return if (kind == FlowCarMediaSession.Kind.MUSIC) {
+            base or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+        } else {
+            base
+        }
+    }
+
+    fun buttonNames(actions: Long): String =
+        listOf(
+            PlaybackState.ACTION_PLAY_PAUSE to "play/pause",
+            PlaybackState.ACTION_SKIP_TO_PREVIOUS to "previous",
+            PlaybackState.ACTION_SKIP_TO_NEXT to "next",
+            PlaybackState.ACTION_STOP to "stop",
+        ).filter { (flag, _) -> actions and flag != 0L }
+            .joinToString(", ") { it.second }
+            .ifEmpty { "none" }
 
     fun appendBounded(
         existing: String?,

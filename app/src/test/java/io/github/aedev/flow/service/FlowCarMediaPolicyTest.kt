@@ -81,4 +81,18 @@ class FlowCarMediaPolicyTest {
         assertThat(FlowCarMediaPolicy.preview("one\ntwo")).isEqualTo("one two")
         assertThat(FlowCarMediaPolicy.preview(null)).isEmpty()
     }
+
+    @Test
+    fun `the car is never offered a stop button, so a song gets next on the strip`() {
+        assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(music))).isEqualTo("play/pause, previous, next")
+        assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(video))).isEqualTo("play/pause")
+        assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(null))).isEqualTo("play/pause")
+        assertThat(FlowCarMediaPolicy.carActions(music) and android.media.session.PlaybackState.ACTION_STOP).isEqualTo(0L)
+    }
+
+    @Test
+    fun `button names list stop when it is offered`() {
+        assertThat(FlowCarMediaPolicy.buttonNames(android.media.session.PlaybackState.ACTION_STOP)).isEqualTo("stop")
+        assertThat(FlowCarMediaPolicy.buttonNames(0L)).isEqualTo("none")
+    }
 }

@@ -455,16 +455,7 @@ object FlowCarMediaSession {
                 current.isPlaying -> PlaybackState.STATE_PLAYING
                 else -> PlaybackState.STATE_PAUSED
             }
-        var actions =
-            PlaybackState.ACTION_PLAY or
-                PlaybackState.ACTION_PAUSE or
-                PlaybackState.ACTION_PLAY_PAUSE or
-                PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or
-                PlaybackState.ACTION_SEEK_TO or
-                PlaybackState.ACTION_STOP
-        if (item?.kind == Kind.MUSIC) {
-            actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS
-        }
+        val actions = FlowCarMediaPolicy.carActions(item?.kind)
         mainHandler.removeCallbacksAndMessages(promptToken)
         get(context).setPlaybackState(
             PlaybackState
