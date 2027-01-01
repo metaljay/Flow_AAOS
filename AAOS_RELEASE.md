@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **57 (2.2.38)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2026-12-20; Stop left off the car's button list so the bottom strip can offer Next for a song, and the status block in Settings › About › Car media card lists the buttons (C8); not yet tested on the car) |
+| **Last uploaded to Play** | **58 (2.2.39)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2027-01-01; a video sends the car one extra button, forward 30 seconds, and the off-screen open-app prompt is shown as the card's title, with the extra button listed in Settings › About › Car media card (C8); not yet tested on the car) |
 | App name for bundle files | `Flow` |
 | Release application ID | `com.JF_Flow` |
 | Version file | `app/build.gradle.kts` (`versionCode`, `versionName`) |
