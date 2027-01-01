@@ -19,6 +19,7 @@ import androidx.annotation.RequiresApi
 import io.github.aedev.flow.MainActivity
 import io.github.aedev.flow.R
 import io.github.aedev.flow.service.VideoPlayerService
+import io.github.aedev.flow.utils.CarDisplay
 import kotlin.math.roundToInt
 
 /**
@@ -228,6 +229,7 @@ object PictureInPictureHelper {
             if (entered) return true
         }
 
+        if (CarDisplay.isCar) return false // AAOS C12: no floating video player over other car screens
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
         if (!Settings.canDrawOverlays(activity)) {
             openOverlaySettings(activity)

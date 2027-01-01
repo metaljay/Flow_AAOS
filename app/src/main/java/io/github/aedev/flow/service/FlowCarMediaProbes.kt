@@ -144,10 +144,15 @@ internal object FlowCarMediaProbes {
         }
     }
 
-    private fun permissionScreen(context: Context): String =
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
-            .resolveActivity(context.packageManager)
-            ?.flattenToShortString() ?: "none"
+    /** The About row tries the app's own page first, then the general one, so this names whichever it would open. */
+    private fun permissionScreen(context: Context): String {
+        val action = Settings.ACTION_MANAGE_OVERLAY_PERMISSION
+        val pm = context.packageManager
+        val own = Intent(action, Uri.parse("package:${context.packageName}")).resolveActivity(pm)
+        if (own != null) return "${own.flattenToShortString()} (this app's page)"
+        val general = Intent(action).resolveActivity(pm) ?: return "none"
+        return "${general.flattenToShortString()} (general page)"
+    }
 
     private fun sendingNow(session: MediaSession?): String {
         val controller = session?.controller ?: return "session not created"
