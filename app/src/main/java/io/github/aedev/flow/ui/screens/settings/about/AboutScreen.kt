@@ -1,6 +1,10 @@
 package io.github.aedev.flow.ui.screens.settings.about
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +45,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import coil3.compose.AsyncImage
 import io.github.aedev.flow.R
 import io.github.aedev.flow.service.FlowCarMediaSession
@@ -48,6 +53,7 @@ import io.github.aedev.flow.ui.components.settings.SettingsDestination
 import io.github.aedev.flow.ui.components.settings.SettingsPage
 import io.github.aedev.flow.ui.components.settings.SettingsTarget
 import io.github.aedev.flow.ui.components.settings.nav
+import io.github.aedev.flow.ui.components.shared.FlowNavRow
 import io.github.aedev.flow.ui.screens.settings.index.AboutIndex
 import io.github.aedev.flow.ui.screens.settings.index.DestinationIndex
 
@@ -77,7 +83,12 @@ internal fun AboutScreen(
     var dialog by rememberSaveable { mutableStateOf<AboutDialog?>(null) }
     val open = { url: String -> runCatching { uriHandler.openUri(url) } }
     val context = LocalContext.current
-    val carMediaStatus = remember { FlowCarMediaSession.statusText(context) } // AAOS
+    var carMediaStatus by remember { mutableStateOf(FlowCarMediaSession.statusText(context)) } // AAOS
+    // AAOS C8: re-read on return from the permission screen
+    LifecycleResumeEffect(Unit) {
+        carMediaStatus = FlowCarMediaSession.statusText(context)
+        onPauseOrDispose { }
+    }
 
     SettingsPage(
         title = stringResource(R.string.settings_item_about_flow),
@@ -115,10 +126,20 @@ internal fun AboutScreen(
                 onClick = { dialog = AboutDialog.DEVICE },
             )
         }
-        // AAOS: read-only car media card diagnostic, shown on the car only
+        // AAOS: car media card diagnostic, shown on the car only
         group(key = "about.carMediaCard", header = R.string.aaos_car_media_card_section) {
-            if (carMediaStatus != null) {
-                row("about.carMediaCard.status") { shape -> CarMediaStatusRow(shape = shape, text = carMediaStatus) }
+            val status = carMediaStatus
+            if (status != null) {
+                row("about.carMediaCard.status") { shape -> CarMediaStatusRow(shape = shape, text = status) }
+                // AAOS C8
+                row("about.carMediaCard.allowOpen") { shape ->
+                    FlowNavRow(
+                        title = stringResource(R.string.aaos_car_media_allow_open_title),
+                        supportingText = stringResource(R.string.aaos_car_media_allow_open_summary),
+                        onClick = { openOverlaySetting(context) },
+                        shape = shape,
+                    )
+                }
             }
         }
     }
@@ -129,6 +150,13 @@ internal fun AboutScreen(
         AboutDialog.NOTICES -> NoticesDialog(onDismiss = { dialog = null })
         null -> Unit
     }
+}
+
+// AAOS C8
+private fun openOverlaySetting(context: Context) {
+    val action = Settings.ACTION_MANAGE_OVERLAY_PERMISSION
+    runCatching { context.startActivity(Intent(action, Uri.parse("package:${context.packageName}"))) }
+        .recoverCatching { context.startActivity(Intent(action)) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

@@ -8,34 +8,57 @@ class FlowCarMediaPolicyTest {
     private val video = FlowCarMediaSession.Kind.VIDEO
     private val music = FlowCarMediaSession.Kind.MUSIC
 
+    private fun play(
+        kind: FlowCarMediaSession.Kind?,
+        appOnScreen: Boolean,
+        playerHasItem: Boolean,
+        canOpenApp: Boolean,
+    ) = FlowCarMediaPolicy.playAction(kind, appOnScreen, playerHasItem, canOpenApp)
+
+    private fun skip(
+        kind: FlowCarMediaSession.Kind?,
+        playerHasItem: Boolean,
+        canOpenApp: Boolean,
+    ) = FlowCarMediaPolicy.skipAction(kind, playerHasItem, canOpenApp)
+
     @Test
     fun `a video plays from the card only while Flow is on screen`() {
-        assertThat(FlowCarMediaPolicy.playAction(video, appOnScreen = true, playerHasItem = true)).isEqualTo(CarPlayAction.PLAY)
+        assertThat(play(video, appOnScreen = true, playerHasItem = true, canOpenApp = false)).isEqualTo(CarPlayAction.PLAY)
     }
 
     @Test
-    fun `a video off screen shows the open app prompt instead of playing`() {
-        assertThat(FlowCarMediaPolicy.playAction(video, appOnScreen = false, playerHasItem = true)).isEqualTo(CarPlayAction.OPEN_APP_PROMPT)
-        assertThat(
-            FlowCarMediaPolicy.playAction(video, appOnScreen = false, playerHasItem = false),
-        ).isEqualTo(CarPlayAction.OPEN_APP_PROMPT)
+    fun `a video off screen opens the app when allowed`() {
+        assertThat(play(video, appOnScreen = false, playerHasItem = true, canOpenApp = true)).isEqualTo(CarPlayAction.OPEN_APP)
+        assertThat(play(video, appOnScreen = false, playerHasItem = false, canOpenApp = true)).isEqualTo(CarPlayAction.OPEN_APP)
     }
 
     @Test
-    fun `a video on screen with nothing loaded shows the prompt`() {
-        assertThat(FlowCarMediaPolicy.playAction(video, appOnScreen = true, playerHasItem = false)).isEqualTo(CarPlayAction.OPEN_APP_PROMPT)
+    fun `a video off screen changes nothing when not allowed`() {
+        assertThat(play(video, appOnScreen = false, playerHasItem = true, canOpenApp = false)).isEqualTo(CarPlayAction.NOTHING)
+        assertThat(play(video, appOnScreen = false, playerHasItem = false, canOpenApp = false)).isEqualTo(CarPlayAction.NOTHING)
+    }
+
+    @Test
+    fun `a video on screen with nothing loaded opens it in the app`() {
+        assertThat(play(video, appOnScreen = true, playerHasItem = false, canOpenApp = false)).isEqualTo(CarPlayAction.OPEN_APP)
     }
 
     @Test
     fun `music plays off screen, or resumes its saved queue when the player is empty`() {
-        assertThat(FlowCarMediaPolicy.playAction(music, appOnScreen = false, playerHasItem = true)).isEqualTo(CarPlayAction.PLAY)
-        assertThat(FlowCarMediaPolicy.playAction(music, appOnScreen = false, playerHasItem = false)).isEqualTo(CarPlayAction.RESUME_MUSIC)
-        assertThat(FlowCarMediaPolicy.playAction(music, appOnScreen = true, playerHasItem = false)).isEqualTo(CarPlayAction.RESUME_MUSIC)
+        listOf(true, false).forEach { canOpen ->
+            assertThat(play(music, appOnScreen = false, playerHasItem = true, canOpenApp = canOpen)).isEqualTo(CarPlayAction.PLAY)
+            assertThat(play(music, appOnScreen = false, playerHasItem = false, canOpenApp = canOpen))
+                .isEqualTo(CarPlayAction.RESUME_MUSIC)
+            assertThat(play(music, appOnScreen = true, playerHasItem = false, canOpenApp = canOpen))
+                .isEqualTo(CarPlayAction.RESUME_MUSIC)
+        }
     }
 
     @Test
-    fun `with nothing saved the card shows the prompt`() {
-        assertThat(FlowCarMediaPolicy.playAction(null, appOnScreen = true, playerHasItem = false)).isEqualTo(CarPlayAction.OPEN_APP_PROMPT)
+    fun `with nothing saved Play opens the app only when it can`() {
+        assertThat(play(null, appOnScreen = true, playerHasItem = false, canOpenApp = false)).isEqualTo(CarPlayAction.OPEN_APP)
+        assertThat(play(null, appOnScreen = false, playerHasItem = false, canOpenApp = true)).isEqualTo(CarPlayAction.OPEN_APP)
+        assertThat(play(null, appOnScreen = false, playerHasItem = false, canOpenApp = false)).isEqualTo(CarPlayAction.NOTHING)
     }
 
     @Test
@@ -118,19 +141,20 @@ class FlowCarMediaPolicyTest {
     @Test
     fun `forward 30 is ignored unless a video is the current item`() {
         listOf(music, null).forEach { kind ->
-            assertThat(FlowCarMediaPolicy.skipAction(kind, playerHasItem = true)).isEqualTo(CarSkipAction.IGNORE)
-            assertThat(FlowCarMediaPolicy.skipAction(kind, playerHasItem = false)).isEqualTo(CarSkipAction.IGNORE)
+            assertThat(skip(kind, playerHasItem = true, canOpenApp = true)).isEqualTo(CarSkipAction.IGNORE)
+            assertThat(skip(kind, playerHasItem = false, canOpenApp = true)).isEqualTo(CarSkipAction.IGNORE)
         }
     }
 
     @Test
     fun `forward 30 moves a loaded video`() {
-        assertThat(FlowCarMediaPolicy.skipAction(video, playerHasItem = true)).isEqualTo(CarSkipAction.MOVE)
+        assertThat(skip(video, playerHasItem = true, canOpenApp = false)).isEqualTo(CarSkipAction.MOVE)
     }
 
     @Test
-    fun `forward 30 on a video the player has not loaded shows the prompt`() {
-        assertThat(FlowCarMediaPolicy.skipAction(video, playerHasItem = false)).isEqualTo(CarSkipAction.PROMPT)
+    fun `forward 30 on a video the player has not loaded opens the app only when allowed`() {
+        assertThat(skip(video, playerHasItem = false, canOpenApp = true)).isEqualTo(CarSkipAction.OPEN_APP)
+        assertThat(skip(video, playerHasItem = false, canOpenApp = false)).isEqualTo(CarSkipAction.IGNORE)
     }
 
     @Test
@@ -141,14 +165,6 @@ class FlowCarMediaPolicyTest {
         assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 0L, durationMs = 500L)).isEqualTo(0L)
         assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 590_000L, durationMs = 0L)).isEqualTo(620_000L)
         assertThat(FlowCarMediaPolicy.skipTarget(positionMs = -60_000L, durationMs = 0L)).isEqualTo(0L)
-    }
-
-    @Test
-    fun `the open app prompt puts the item's name under it, or the app's when blank`() {
-        val named = FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", "A video")
-        assertThat(named).isEqualTo(CarCardText(title = "Open Flow to continue", subtitle = "A video", album = "A video"))
-        assertThat(FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", " ").subtitle).isEqualTo("Flow")
-        assertThat(FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", null).album).isEqualTo("Flow")
     }
 
     @Test

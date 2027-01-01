@@ -2,7 +2,6 @@
 <!-- AAOS fork: car media card texts and the car readout under About, Device Info (fork-only file, English only). -->
 <resources>
     <string name="aaos_car_media_continue" translatable="false">Continue</string>
-    <string name="aaos_car_media_open_app_title" translatable="false">Open %1$s to continue</string>
     <string name="aaos_car_media_skip_forward" translatable="false">Forward 30 seconds</string>
     <string name="aaos_car_readout_section" translatable="false">Car media support</string>
     <string name="aaos_car_readout_home" translatable="false">Home screen</string>
@@ -10,4 +9,6 @@
     <string name="aaos_car_readout_hidden" translatable="false">Not visible to apps</string>
     <string name="aaos_car_readout_package_value" translatable="false">%1$s (%2$s)</string>
     <string name="aaos_car_media_card_section" translatable="false">Car media card</string>
+    <string name="aaos_car_media_allow_open_title" translatable="false">Let Play on the card open Flow</string>
+    <string name="aaos_car_media_allow_open_summary" translatable="false">Opens the car\'s Display over other apps setting</string>
 </resources>

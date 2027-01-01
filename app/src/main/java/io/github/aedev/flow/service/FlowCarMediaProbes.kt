@@ -1,10 +1,13 @@
 package io.github.aedev.flow.service
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
+import android.provider.Settings
 import io.github.aedev.flow.player.EnhancedMusicPlayerManager
 import io.github.aedev.flow.utils.CarDisplay
 import java.time.Instant
@@ -29,7 +32,7 @@ internal object FlowCarMediaProbes {
         controllerPackage: String,
         command: String,
     ) {
-        if (!CarDisplay.isCar) return
+        if (!onCar(context)) return
         val prefs = FlowCarMediaSession.prefs(context)
         val line = "$controllerPackage$SEPARATOR$command$SEPARATOR${FlowCarMediaServices.clockMs()}"
         prefs.edit().putString(KEY_COMMANDS, FlowCarMediaPolicy.appendBounded(prefs.getString(KEY_COMMANDS, null), line)).apply()
@@ -59,13 +62,16 @@ internal object FlowCarMediaProbes {
         controllerPackage: String,
         result: String,
     ) {
-        if (!CarDisplay.isCar) return
+        if (!onCar(context)) return
         FlowCarMediaSession
             .prefs(context)
             .edit()
             .putString(KEY_OFFSCREEN_PLAY, "${FlowCarMediaServices.clockMs()}$SEPARATOR$controllerPackage$SEPARATOR$result")
             .apply()
     }
+
+    /** Not CarDisplay.isCar: that is only set once an activity exists, and the card can press Play before then. */
+    private fun onCar(context: Context) = context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
 
     /** Null unless this is a car, so phones show nothing. */
     fun statusText(
@@ -74,7 +80,7 @@ internal object FlowCarMediaProbes {
     ): String? {
         val appContext = context.applicationContext
         val pm = appContext.packageManager
-        if (!pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return null
+        if (!onCar(appContext)) return null
         val time = DateTimeFormatter.ofPattern("d MMM HH:mm:ss", Locale.US).withZone(ZoneId.systemDefault())
 
         fun at(ms: Long) = time.format(Instant.ofEpochMilli(ms))
@@ -123,6 +129,9 @@ internal object FlowCarMediaProbes {
                 "Last time Flow left the screen: " +
                     if (leave != null && leave.size == 2) "${at(leave[0].toLongOrNull() ?: 0L)}, ${leave[1]}" else "not yet",
             )
+            val allowed = if (Settings.canDrawOverlays(appContext)) "allowed" else "not allowed (needs \"Display over other apps\")"
+            appendLine("Open from the card: $allowed")
+            appendLine("Permission screen on this car: ${permissionScreen(appContext)}")
             val offScreen = prefs.getString(KEY_OFFSCREEN_PLAY, null)?.split(SEPARATOR, limit = 3)
             append(
                 "Last play from the car while off screen: " +
@@ -134,6 +143,11 @@ internal object FlowCarMediaProbes {
             )
         }
     }
+
+    private fun permissionScreen(context: Context): String =
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+            .resolveActivity(context.packageManager)
+            ?.flattenToShortString() ?: "none"
 
     private fun sendingNow(session: MediaSession?): String {
         val controller = session?.controller ?: return "session not created"

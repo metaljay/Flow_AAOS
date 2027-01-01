@@ -2,9 +2,9 @@ package io.github.aedev.flow.service
 
 import android.media.session.PlaybackState
 
-internal enum class CarPlayAction { PLAY, OPEN_APP_PROMPT, RESUME_MUSIC }
+internal enum class CarPlayAction { PLAY, OPEN_APP, NOTHING, RESUME_MUSIC }
 
-internal enum class CarSkipAction { IGNORE, MOVE, PROMPT }
+internal enum class CarSkipAction { IGNORE, MOVE, OPEN_APP }
 
 internal data class CarCardText(
     val title: String,
@@ -25,12 +25,15 @@ internal object FlowCarMediaPolicy {
         kind: FlowCarMediaSession.Kind?,
         appOnScreen: Boolean,
         playerHasItem: Boolean,
-    ): CarPlayAction =
-        when (kind) {
-            FlowCarMediaSession.Kind.VIDEO -> if (appOnScreen && playerHasItem) CarPlayAction.PLAY else CarPlayAction.OPEN_APP_PROMPT
+        canOpenApp: Boolean,
+    ): CarPlayAction {
+        val openApp = if (appOnScreen || canOpenApp) CarPlayAction.OPEN_APP else CarPlayAction.NOTHING
+        return when (kind) {
+            FlowCarMediaSession.Kind.VIDEO -> if (appOnScreen && playerHasItem) CarPlayAction.PLAY else openApp
             FlowCarMediaSession.Kind.MUSIC -> if (playerHasItem) CarPlayAction.PLAY else CarPlayAction.RESUME_MUSIC
-            null -> CarPlayAction.OPEN_APP_PROMPT
+            null -> openApp
         }
+    }
 
     /** The car's strip may show nothing for a blank field, so every text field always has a value. */
     fun cardText(
@@ -72,11 +75,13 @@ internal object FlowCarMediaPolicy {
     fun skipAction(
         kind: FlowCarMediaSession.Kind?,
         playerHasItem: Boolean,
+        canOpenApp: Boolean,
     ): CarSkipAction =
         when {
             !offersSkipForward(kind) -> CarSkipAction.IGNORE
             playerHasItem -> CarSkipAction.MOVE
-            else -> CarSkipAction.PROMPT
+            canOpenApp -> CarSkipAction.OPEN_APP
+            else -> CarSkipAction.IGNORE
         }
 
     /**
@@ -89,15 +94,6 @@ internal object FlowCarMediaPolicy {
     ): Long {
         val target = (positionMs + SKIP_FORWARD_MS).coerceAtLeast(0L)
         return if (durationMs > 0L) target.coerceAtMost((durationMs - END_MARGIN_MS).coerceAtLeast(0L)) else target
-    }
-
-    fun promptText(
-        promptTitle: String,
-        appName: String,
-        itemTitle: String?,
-    ): CarCardText {
-        val subtitle = itemTitle?.takeIf(String::isNotBlank) ?: appName
-        return CarCardText(title = promptTitle, subtitle = subtitle, album = subtitle)
     }
 
     fun buttonNames(

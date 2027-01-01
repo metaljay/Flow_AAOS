@@ -15,9 +15,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -54,9 +57,11 @@ object FlowCarMediaSession {
     private const val KEY_ARTWORK_URL = "artwork_url"
     private const val KEY_POSITION_MS = "position_ms"
     private const val KEY_DURATION_MS = "duration_ms"
+    private const val KEY_VIDEO_ID = "video_id"
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
-    private const val OPEN_APP_PROMPT_MS = 15_000L
+    private const val OPEN_PLAY_TIMEOUT_MS = 5_000L
+    private const val OPEN_CHECK_MS = 2_000L
 
     // Car.CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION: tells CarMediaService which browse service owns this session.
     private const val CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION = "android.media.session.BROWSE_SERVICE"
@@ -67,12 +72,14 @@ object FlowCarMediaSession {
     internal enum class Kind { VIDEO, MUSIC }
 
     private const val QUEUE_ITEM_ID = 1L
+    private const val NOT_ALLOWED_RESULT = "not allowed to open the app, nothing changed"
 
     private data class Item(
         val kind: Kind,
         val title: String,
         val subtitle: String?,
         val artworkUrl: String?,
+        val videoId: String,
     )
 
     private data class Playback(
@@ -83,14 +90,14 @@ object FlowCarMediaSession {
     )
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val promptToken = Any()
+    private val openPlayToken = Any()
+    private var playOnceOnScreen: DefaultLifecycleObserver? = null
     private var session: MediaSession? = null
     private var appContext: Context? = null
     private var observing = false
     private var item: Item? = null
     private var playback = Playback(isPlaying = false, isBuffering = false, positionMs = 0L, durationMs = 0L)
     private var lastSavedPositionMs = Long.MIN_VALUE
-    private var promptShowing = false
 
     /** Called from Application.onCreate: mirrors both players into the car session. */
     fun startObserving(context: Context) {
@@ -108,7 +115,7 @@ object FlowCarMediaSession {
                 val manager = EnhancedPlayerManager.getInstance()
                 onPlayerUpdate(
                     ctx,
-                    Item(Kind.VIDEO, video.title, video.channelName.takeIf(String::isNotBlank), video.thumbnailUrl),
+                    Item(Kind.VIDEO, video.title, video.channelName.takeIf(String::isNotBlank), video.thumbnailUrl, video.id),
                     Playback(
                         isPlaying = state.isPlaying,
                         isBuffering = state.isBuffering,
@@ -125,7 +132,7 @@ object FlowCarMediaSession {
                 if (track == null) return@collect
                 onPlayerUpdate(
                     ctx,
-                    Item(Kind.MUSIC, track.title, track.artist.takeIf(String::isNotBlank), track.thumbnailUrl),
+                    Item(Kind.MUSIC, track.title, track.artist.takeIf(String::isNotBlank), track.thumbnailUrl, ""),
                     Playback(
                         isPlaying = state.isPlaying,
                         isBuffering = state.isBuffering,
@@ -179,7 +186,14 @@ object FlowCarMediaSession {
         val prefs = prefs(context)
         val title = prefs.getString(KEY_TITLE, null)?.takeIf(String::isNotBlank) ?: return
         val kind = runCatching { Kind.valueOf(prefs.getString(KEY_KIND, null).orEmpty()) }.getOrDefault(Kind.VIDEO)
-        item = Item(kind, title, prefs.getString(KEY_SUBTITLE, null), prefs.getString(KEY_ARTWORK_URL, null))
+        item =
+            Item(
+                kind = kind,
+                title = title,
+                subtitle = prefs.getString(KEY_SUBTITLE, null),
+                artworkUrl = prefs.getString(KEY_ARTWORK_URL, null),
+                videoId = prefs.getString(KEY_VIDEO_ID, null).orEmpty(),
+            )
         playback =
             Playback(
                 isPlaying = false,
@@ -306,8 +320,16 @@ object FlowCarMediaSession {
         val ctx = appContext ?: return
         recordCommand("forward 30 s")
         val player = EnhancedPlayerManager.getInstance().getPlayer()
-        val action = FlowCarMediaPolicy.skipAction(item?.kind, playerHasItem = player != null && player.mediaItemCount > 0)
-        if (action == CarSkipAction.PROMPT) showOpenAppPrompt(ctx)
+        val action =
+            FlowCarMediaPolicy.skipAction(
+                kind = item?.kind,
+                playerHasItem = player != null && player.mediaItemCount > 0,
+                canOpenApp = appOnScreen() || canOpenFromBackground(ctx),
+            )
+        if (action == CarSkipAction.OPEN_APP) openApp(ctx, controllerPackage())
+        if (action == CarSkipAction.IGNORE && !appOnScreen() && FlowCarMediaPolicy.offersSkipForward(item?.kind)) {
+            FlowCarMediaProbes.recordOffScreenPlay(ctx, controllerPackage(), NOT_ALLOWED_RESULT)
+        }
         if (action != CarSkipAction.MOVE || player == null) return
         // A finished video can still be set to play, and a seek would resume it with the app off screen.
         if (!appOnScreen()) player.pause()
@@ -316,6 +338,7 @@ object FlowCarMediaSession {
     }
 
     private fun pauseCurrent() {
+        cancelPlayOnceOnScreen()
         when (item?.kind) {
             Kind.VIDEO -> EnhancedPlayerManager.getInstance().getPlayer()?.pause()
             Kind.MUSIC -> EnhancedMusicPlayerManager.pause()
@@ -348,32 +371,102 @@ object FlowCarMediaSession {
                 Kind.MUSIC -> (EnhancedMusicPlayerManager.player?.mediaItemCount ?: 0) > 0
                 null -> false
             }
-        val action = FlowCarMediaPolicy.playAction(kind, onScreen, hasItem)
-        when (action) {
-            CarPlayAction.PLAY -> if (kind == Kind.VIDEO) EnhancedPlayerManager.getInstance().play() else EnhancedMusicPlayerManager.play()
-            CarPlayAction.OPEN_APP_PROMPT -> showOpenAppPrompt(ctx)
-            CarPlayAction.RESUME_MUSIC -> resumeMusic(ctx)
-        }
-        if (!onScreen) {
-            val result =
-                when (action) {
-                    CarPlayAction.OPEN_APP_PROMPT -> "open-app prompt shown in title"
-                    CarPlayAction.RESUME_MUSIC -> "music resumed from saved queue"
-                    CarPlayAction.PLAY -> "${kind?.name?.lowercase(Locale.US) ?: "item"} played"
+        val controller = controllerPackage()
+        val action = FlowCarMediaPolicy.playAction(kind, onScreen, hasItem, canOpenFromBackground(ctx))
+        val result =
+            when (action) {
+                CarPlayAction.PLAY -> {
+                    if (kind == Kind.VIDEO) EnhancedPlayerManager.getInstance().play() else EnhancedMusicPlayerManager.play()
+                    "${kind?.name?.lowercase(Locale.US) ?: "item"} played"
                 }
-            FlowCarMediaProbes.recordOffScreenPlay(ctx, controllerPackage(), result)
-        }
+
+                CarPlayAction.OPEN_APP -> {
+                    openApp(ctx, controller)
+                    null
+                }
+
+                CarPlayAction.NOTHING -> {
+                    NOT_ALLOWED_RESULT
+                }
+
+                CarPlayAction.RESUME_MUSIC -> {
+                    resumeMusic(ctx, controller)
+                    "music resumed from saved queue"
+                }
+            }
+        if (!onScreen && result != null) FlowCarMediaProbes.recordOffScreenPlay(ctx, controller, result)
+    }
+
+    private fun canOpenFromBackground(context: Context) = Settings.canDrawOverlays(context)
+
+    /**
+     * Android only lets a background app open itself with "Display over other apps", and a refused start throws
+     * nothing, so the probe looks a moment later at whether the app came on screen.
+     */
+    private fun openApp(
+        context: Context,
+        controller: String,
+    ) {
+        val intent = launchIntent(context) ?: return
+        val wasOffScreen = !appOnScreen()
+        val isVideo = item?.kind == Kind.VIDEO
+        val videoAlive = isVideo && GlobalPlayerState.currentVideo.value != null
+        val savedVideoId = item?.videoId?.takeIf { isVideo && !videoAlive && it.isNotBlank() }
+        if (videoAlive) intent.putExtra("open_video_player", true)
+        savedVideoId?.let { intent.putExtra("video_id", it) }
+        runCatching { context.startActivity(intent) }
+            .onFailure { error -> Log.w(TAG, "Failed to open the app", error) }
+        // With a video id the app's own open-video path starts playback.
+        if (isVideo && savedVideoId == null) playOnceOnScreen()
+        if (!wasOffScreen) return
+        mainHandler.postDelayed({
+            val result = if (appOnScreen()) "opened the app" else "open tried, app did not come on screen"
+            FlowCarMediaProbes.recordOffScreenPlay(context, controller, result)
+        }, OPEN_CHECK_MS)
+    }
+
+    private fun playOnceOnScreen() {
+        cancelPlayOnceOnScreen()
+        val observer =
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) {
+                    cancelPlayOnceOnScreen()
+                    val manager = EnhancedPlayerManager.getInstance()
+                    if ((manager.getPlayer()?.mediaItemCount ?: 0) > 0) manager.play()
+                }
+            }
+        playOnceOnScreen = observer
+        mainHandler.postAtTime(
+            { cancelPlayOnceOnScreen() },
+            openPlayToken,
+            SystemClock.uptimeMillis() + OPEN_PLAY_TIMEOUT_MS,
+        )
+        // Added last: with the app already on screen, onStart runs inside this call.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+    }
+
+    private fun cancelPlayOnceOnScreen() {
+        mainHandler.removeCallbacksAndMessages(openPlayToken)
+        playOnceOnScreen?.let { ProcessLifecycleOwner.get().lifecycle.removeObserver(it) }
+        playOnceOnScreen = null
     }
 
     /** Music can play without the app open: ask the music service to resume its saved queue. */
-    private fun resumeMusic(context: Context) {
+    private fun resumeMusic(
+        context: Context,
+        controllerPackage: String,
+    ) {
         val token = SessionToken(context, ComponentName(context, Media3MusicService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         future.addListener(
             {
                 val controller = runCatching { future.get() }.getOrNull()
                 if (controller == null) {
-                    showOpenAppPrompt(context)
+                    if (appOnScreen() || canOpenFromBackground(context)) {
+                        openApp(context, controllerPackage)
+                    } else {
+                        FlowCarMediaProbes.recordOffScreenPlay(context, controllerPackage, NOT_ALLOWED_RESULT)
+                    }
                     return@addListener
                 }
                 // An empty player makes Media3 call Media3MusicService.onPlaybackResumption.
@@ -384,32 +477,7 @@ object FlowCarMediaSession {
         )
     }
 
-    /**
-     * Video can only play inside the app, and Android blocks a background app from opening its own
-     * activity, so the title says to open Flow for a moment. Never a media error with an "open" button:
-     * with one, the Polestar's home card read "Log in to Flow" (AAOS_CAR_NOTES.md, 2027-01-01).
-     */
-    private fun showOpenAppPrompt(context: Context) {
-        val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
-        // The flag is raised afterwards, or publishing the paused state would put the real title straight back.
-        promptShowing = false
-        publishCard(
-            context,
-            FlowCarMediaPolicy.promptText(context.getString(R.string.aaos_car_media_open_app_title, appName), appName, item?.title),
-        )
-        publishPlaybackState(context)
-        promptShowing = true
-        // Set last: publishPlaybackState cancels the timer.
-        mainHandler.removeCallbacksAndMessages(promptToken)
-        mainHandler.postAtTime(
-            { if (promptShowing) publishPlaybackState(context) },
-            promptToken,
-            SystemClock.uptimeMillis() + OPEN_APP_PROMPT_MS,
-        )
-    }
-
     private fun publishMetadata(context: Context) {
-        promptShowing = false
         val current = item ?: return
         publishCard(
             context,
@@ -461,7 +529,6 @@ object FlowCarMediaSession {
     }
 
     private fun publishPlaybackState(context: Context) {
-        if (promptShowing) publishMetadata(context)
         val current = playback
         val state =
             when {
@@ -470,7 +537,6 @@ object FlowCarMediaSession {
                 else -> PlaybackState.STATE_PAUSED
             }
         val actions = FlowCarMediaPolicy.carActions(item?.kind)
-        mainHandler.removeCallbacksAndMessages(promptToken)
         val builder =
             PlaybackState
                 .Builder()
@@ -505,6 +571,7 @@ object FlowCarMediaSession {
             .putString(KEY_KIND, next.kind.name)
             .putString(KEY_SUBTITLE, next.subtitle)
             .putString(KEY_ARTWORK_URL, next.artworkUrl)
+            .putString(KEY_VIDEO_ID, next.videoId)
             .apply()
         lastSavedPositionMs = Long.MIN_VALUE
     }
@@ -545,11 +612,7 @@ object FlowCarMediaSession {
         context: Context,
         requestCode: Int,
     ): PendingIntent? {
-        val intent =
-            context.packageManager
-                .getLaunchIntentForPackage(context.packageName)
-                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                ?: return null
+        val intent = launchIntent(context) ?: return null
         return PendingIntent.getActivity(
             context,
             requestCode,
@@ -557,6 +620,11 @@ object FlowCarMediaSession {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
+
+    private fun launchIntent(context: Context): Intent? =
+        context.packageManager
+            .getLaunchIntentForPackage(context.packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     internal fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
