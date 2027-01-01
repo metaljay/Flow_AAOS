@@ -152,13 +152,6 @@ class FlowCarMediaPolicyTest {
     }
 
     @Test
-    fun `only Google's launcher also gets the error with its button`() {
-        assertThat(FlowCarMediaPolicy.promptStyle("com.android.car.carlauncher")).isEqualTo(CarPromptStyle.ERROR_AND_TITLE)
-        assertThat(FlowCarMediaPolicy.promptStyle("com.example.launcher")).isEqualTo(CarPromptStyle.TITLE_ONLY)
-        assertThat(FlowCarMediaPolicy.promptStyle(null)).isEqualTo(CarPromptStyle.TITLE_ONLY)
-    }
-
-    @Test
     fun `button names include the extra button only when it is sent`() {
         val actions = FlowCarMediaPolicy.carActions(video)
         assertThat(FlowCarMediaPolicy.buttonNames(actions, extra = true)).isEqualTo("play/pause, extra: forward 30 s")

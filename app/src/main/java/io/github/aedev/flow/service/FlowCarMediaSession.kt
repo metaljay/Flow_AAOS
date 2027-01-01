@@ -61,10 +61,6 @@ object FlowCarMediaSession {
     // Car.CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION: tells CarMediaService which browse service owns this session.
     private const val CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION = "android.media.session.BROWSE_SERVICE"
 
-    // androidx.media.utils.MediaConstants: AAOS shows a button that launches this PendingIntent.
-    private const val EXTRA_ERROR_RESOLUTION_ACTION_LABEL = "android.media.extras.ERROR_RESOLUTION_ACTION_LABEL"
-    private const val EXTRA_ERROR_RESOLUTION_ACTION_INTENT = "android.media.extras.ERROR_RESOLUTION_ACTION_INTENT"
-
     const val LAST_PLAYED_MEDIA_ID = "flow_last_played"
     const val CONTINUE_ID = "flow_continue"
 
@@ -390,11 +386,10 @@ object FlowCarMediaSession {
 
     /**
      * Video can only play inside the app, and Android blocks a background app from opening its own
-     * activity, so the title says to open Flow for a moment. Google's launcher also gets a media error
-     * with an "Open Flow" button whose PendingIntent it launches; other home apps keep the paused card.
+     * activity, so the title says to open Flow for a moment. Never a media error with an "open" button:
+     * with one, the Polestar's home card read "Log in to Flow" (AAOS_CAR_NOTES.md, 2027-01-01).
      */
     private fun showOpenAppPrompt(context: Context) {
-        val mediaSession = get(context)
         val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
         // The flag is raised afterwards, or publishing the paused state would put the real title straight back.
         promptShowing = false
@@ -402,42 +397,14 @@ object FlowCarMediaSession {
             context,
             FlowCarMediaPolicy.promptText(context.getString(R.string.aaos_car_media_open_app_title, appName), appName, item?.title),
         )
-        when (FlowCarMediaPolicy.promptStyle(FlowCarMediaServices.homePackage(context))) {
-            CarPromptStyle.ERROR_AND_TITLE -> publishOpenAppError(context, mediaSession, appName)
-            CarPromptStyle.TITLE_ONLY -> publishPlaybackState(context)
-        }
+        publishPlaybackState(context)
         promptShowing = true
         // Set last: publishPlaybackState cancels the timer.
         mainHandler.removeCallbacksAndMessages(promptToken)
         mainHandler.postAtTime(
-            {
-                if (promptShowing || mediaSession.controller.playbackState?.state == PlaybackState.STATE_ERROR) {
-                    publishPlaybackState(context)
-                }
-            },
+            { if (promptShowing) publishPlaybackState(context) },
             promptToken,
             SystemClock.uptimeMillis() + OPEN_APP_PROMPT_MS,
-        )
-    }
-
-    private fun publishOpenAppError(
-        context: Context,
-        mediaSession: MediaSession,
-        appName: String,
-    ) {
-        val pendingIntent = launchPendingIntent(context, 1) ?: return
-        mediaSession.setPlaybackState(
-            PlaybackState
-                .Builder()
-                .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
-                .setState(PlaybackState.STATE_ERROR, playback.positionMs, 0f, SystemClock.elapsedRealtime())
-                .setErrorMessage(context.getString(R.string.aaos_car_media_open_app_message, appName))
-                .setExtras(
-                    Bundle().apply {
-                        putString(EXTRA_ERROR_RESOLUTION_ACTION_LABEL, context.getString(R.string.aaos_car_media_open_app_action, appName))
-                        putParcelable(EXTRA_ERROR_RESOLUTION_ACTION_INTENT, pendingIntent)
-                    },
-                ).build(),
         )
     }
 

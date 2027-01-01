@@ -6,8 +6,6 @@ internal enum class CarPlayAction { PLAY, OPEN_APP_PROMPT, RESUME_MUSIC }
 
 internal enum class CarSkipAction { IGNORE, MOVE, PROMPT }
 
-internal enum class CarPromptStyle { ERROR_AND_TITLE, TITLE_ONLY }
-
 internal data class CarCardText(
     val title: String,
     val subtitle: String,
@@ -21,8 +19,6 @@ internal object FlowCarMediaPolicy {
     const val SKIP_FORWARD_ACTION = "io.github.aedev.flow.car.SKIP_FORWARD_30"
     const val SKIP_FORWARD_MS = 30_000L
     const val END_MARGIN_MS = 1_000L
-
-    private const val GOOGLE_CAR_LAUNCHER = "com.android.car.carlauncher"
 
     /** A video never starts from the card while Flow is off screen (it would play sound only); music always may. */
     fun playAction(
@@ -103,10 +99,6 @@ internal object FlowCarMediaPolicy {
         val subtitle = itemTitle?.takeIf(String::isNotBlank) ?: appName
         return CarCardText(title = promptTitle, subtitle = subtitle, album = subtitle)
     }
-
-    /** Google's launcher also gets the media error (message and button action); any other home app gets the title alone. */
-    fun promptStyle(homePackage: String?): CarPromptStyle =
-        if (homePackage == GOOGLE_CAR_LAUNCHER) CarPromptStyle.ERROR_AND_TITLE else CarPromptStyle.TITLE_ONLY
 
     fun buttonNames(
         actions: Long,

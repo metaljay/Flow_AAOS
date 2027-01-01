@@ -2,8 +2,6 @@
 <!-- AAOS fork: car media card texts and the car readout under About, Device Info (fork-only file, English only). -->
 <resources>
     <string name="aaos_car_media_continue" translatable="false">Continue</string>
-    <string name="aaos_car_media_open_app_message" translatable="false">Open %1$s to continue watching</string>
-    <string name="aaos_car_media_open_app_action" translatable="false">Open %1$s</string>
     <string name="aaos_car_media_open_app_title" translatable="false">Open %1$s to continue</string>
     <string name="aaos_car_media_skip_forward" translatable="false">Forward 30 seconds</string>
     <string name="aaos_car_readout_section" translatable="false">Car media support</string>
