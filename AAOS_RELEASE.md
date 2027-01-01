@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| **Last uploaded to Play** | **58 (2.2.39)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2027-01-01; a video sends the car one extra button, forward 30 seconds, and the off-screen open-app prompt is shown as the card's title, with the extra button listed in Settings › About › Car media card (C8); not yet tested on the car) |
+| **Last uploaded to Play** | **59 (2.2.40)**, on Play internal testing (released by `scripts/aaos/release.sh` on 2027-01-01; the car's card only ever shows the item and its buttons, Play on the card opens Flow where the car allows "Display over other apps" and otherwise changes nothing, and Settings › About › Car media card says which and has a row for the setting (C8); the floating video player is blocked on the car (C12); not yet tested on the car) |
 | App name for bundle files | `Flow` |
 | Release application ID | `com.JF_Flow` |
 | Version file | `app/build.gradle.kts` (`versionCode`, `versionName`) |
