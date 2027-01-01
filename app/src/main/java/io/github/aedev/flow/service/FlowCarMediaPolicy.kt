@@ -4,6 +4,8 @@ import android.media.session.PlaybackState
 
 internal enum class CarPlayAction { PLAY, OPEN_APP_PROMPT, RESUME_MUSIC }
 
+internal enum class CarSkipAction { IGNORE, MOVE, PROMPT }
+
 internal enum class CarPromptStyle { ERROR_AND_TITLE, TITLE_ONLY }
 
 internal data class CarCardText(
@@ -70,6 +72,17 @@ internal object FlowCarMediaPolicy {
     /** A video gets one button of the app's own, forward 30 s; a song already has next and previous. */
     fun offersSkipForward(kind: FlowCarMediaSession.Kind?): Boolean = kind == FlowCarMediaSession.Kind.VIDEO
 
+    /** A late or cached press can arrive while a song is current: only a video ever reacts. */
+    fun skipAction(
+        kind: FlowCarMediaSession.Kind?,
+        playerHasItem: Boolean,
+    ): CarSkipAction =
+        when {
+            !offersSkipForward(kind) -> CarSkipAction.IGNORE
+            playerHasItem -> CarSkipAction.MOVE
+            else -> CarSkipAction.PROMPT
+        }
+
     /**
      * Stops just short of a known end, because reaching it makes the player start the next video.
      * An unknown duration (0 or less) sets no upper limit.
@@ -91,7 +104,7 @@ internal object FlowCarMediaPolicy {
         return CarCardText(title = promptTitle, subtitle = subtitle, album = subtitle)
     }
 
-    /** Google's launcher shows the error's message and button; any other home app gets the title alone. */
+    /** Google's launcher also gets the media error (message and button action); any other home app gets the title alone. */
     fun promptStyle(homePackage: String?): CarPromptStyle =
         if (homePackage == GOOGLE_CAR_LAUNCHER) CarPromptStyle.ERROR_AND_TITLE else CarPromptStyle.TITLE_ONLY
 

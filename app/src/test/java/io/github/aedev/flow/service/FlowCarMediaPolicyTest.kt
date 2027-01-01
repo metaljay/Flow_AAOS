@@ -116,6 +116,24 @@ class FlowCarMediaPolicyTest {
     }
 
     @Test
+    fun `forward 30 is ignored unless a video is the current item`() {
+        listOf(music, null).forEach { kind ->
+            assertThat(FlowCarMediaPolicy.skipAction(kind, playerHasItem = true)).isEqualTo(CarSkipAction.IGNORE)
+            assertThat(FlowCarMediaPolicy.skipAction(kind, playerHasItem = false)).isEqualTo(CarSkipAction.IGNORE)
+        }
+    }
+
+    @Test
+    fun `forward 30 moves a loaded video`() {
+        assertThat(FlowCarMediaPolicy.skipAction(video, playerHasItem = true)).isEqualTo(CarSkipAction.MOVE)
+    }
+
+    @Test
+    fun `forward 30 on a video the player has not loaded shows the prompt`() {
+        assertThat(FlowCarMediaPolicy.skipAction(video, playerHasItem = false)).isEqualTo(CarSkipAction.PROMPT)
+    }
+
+    @Test
     fun `skip forward adds 30 seconds and stops just short of the end`() {
         assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 10_000L, durationMs = 600_000L)).isEqualTo(40_000L)
         assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 590_000L, durationMs = 600_000L)).isEqualTo(599_000L)

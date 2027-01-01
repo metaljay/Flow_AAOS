@@ -310,10 +310,9 @@ object FlowCarMediaSession {
         val ctx = appContext ?: return
         recordCommand("forward 30 s")
         val player = EnhancedPlayerManager.getInstance().getPlayer()
-        if (item?.kind != Kind.VIDEO || player == null || player.mediaItemCount == 0) {
-            showOpenAppPrompt(ctx)
-            return
-        }
+        val action = FlowCarMediaPolicy.skipAction(item?.kind, playerHasItem = player != null && player.mediaItemCount > 0)
+        if (action == CarSkipAction.PROMPT) showOpenAppPrompt(ctx)
+        if (action != CarSkipAction.MOVE || player == null) return
         // A finished video can still be set to play, and a seek would resume it with the app off screen.
         if (!appOnScreen()) player.pause()
         val durationMs = player.duration.takeIf { it > 0L } ?: playback.durationMs
