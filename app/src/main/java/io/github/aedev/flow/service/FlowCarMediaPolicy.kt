@@ -4,6 +4,8 @@ import android.media.session.PlaybackState
 
 internal enum class CarPlayAction { PLAY, OPEN_APP_PROMPT, RESUME_MUSIC }
 
+internal enum class CarPromptStyle { ERROR_AND_TITLE, TITLE_ONLY }
+
 internal data class CarCardText(
     val title: String,
     val subtitle: String,
@@ -14,6 +16,11 @@ internal data class CarCardText(
 internal object FlowCarMediaPolicy {
     const val MAX_PROBE_LINES = 6
     const val TITLE_PREVIEW_CHARS = 40
+    const val SKIP_FORWARD_ACTION = "io.github.aedev.flow.car.SKIP_FORWARD_30"
+    const val SKIP_FORWARD_MS = 30_000L
+    const val END_MARGIN_MS = 1_000L
+
+    private const val GOOGLE_CAR_LAUNCHER = "com.android.car.carlauncher"
 
     /** A video never starts from the card while Flow is off screen (it would play sound only); music always may. */
     fun playAction(
@@ -60,14 +67,47 @@ internal object FlowCarMediaPolicy {
         }
     }
 
-    fun buttonNames(actions: Long): String =
+    /** A video gets one button of the app's own, forward 30 s; a song already has next and previous. */
+    fun offersSkipForward(kind: FlowCarMediaSession.Kind?): Boolean = kind == FlowCarMediaSession.Kind.VIDEO
+
+    /**
+     * Stops just short of a known end, because reaching it makes the player start the next video.
+     * An unknown duration (0 or less) sets no upper limit.
+     */
+    fun skipTarget(
+        positionMs: Long,
+        durationMs: Long,
+    ): Long {
+        val target = (positionMs + SKIP_FORWARD_MS).coerceAtLeast(0L)
+        return if (durationMs > 0L) target.coerceAtMost((durationMs - END_MARGIN_MS).coerceAtLeast(0L)) else target
+    }
+
+    fun promptText(
+        promptTitle: String,
+        appName: String,
+        itemTitle: String?,
+    ): CarCardText {
+        val subtitle = itemTitle?.takeIf(String::isNotBlank) ?: appName
+        return CarCardText(title = promptTitle, subtitle = subtitle, album = subtitle)
+    }
+
+    /** Google's launcher shows the error's message and button; any other home app gets the title alone. */
+    fun promptStyle(homePackage: String?): CarPromptStyle =
+        if (homePackage == GOOGLE_CAR_LAUNCHER) CarPromptStyle.ERROR_AND_TITLE else CarPromptStyle.TITLE_ONLY
+
+    fun buttonNames(
+        actions: Long,
+        extra: Boolean = false,
+    ): String =
         listOf(
             PlaybackState.ACTION_PLAY_PAUSE to "play/pause",
             PlaybackState.ACTION_SKIP_TO_PREVIOUS to "previous",
             PlaybackState.ACTION_SKIP_TO_NEXT to "next",
             PlaybackState.ACTION_STOP to "stop",
         ).filter { (flag, _) -> actions and flag != 0L }
-            .joinToString(", ") { it.second }
+            .map { it.second }
+            .let { if (extra) it + "extra: forward 30 s" else it }
+            .joinToString(", ")
             .ifEmpty { "none" }
 
     fun appendBounded(

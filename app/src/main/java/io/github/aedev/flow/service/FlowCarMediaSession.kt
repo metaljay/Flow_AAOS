@@ -2,17 +2,14 @@ package io.github.aedev.flow.service
 
 import android.app.PendingIntent
 import android.content.ComponentName
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.MediaDescription
 import android.media.MediaMetadata
 import android.media.browse.MediaBrowser
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -36,8 +33,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 import kotlin.math.abs
 
@@ -62,7 +57,6 @@ object FlowCarMediaSession {
     private const val ARTWORK_FILE_NAME = "car_media_card_artwork.png"
     private const val POSITION_SAVE_INTERVAL_MS = 5_000L
     private const val OPEN_APP_PROMPT_MS = 15_000L
-    private const val MAX_ARTWORK_EDGE_PX = 512
 
     // Car.CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION: tells CarMediaService which browse service owns this session.
     private const val CAR_EXTRA_BROWSE_SERVICE_FOR_SESSION = "android.media.session.BROWSE_SERVICE"
@@ -100,6 +94,7 @@ object FlowCarMediaSession {
     private var item: Item? = null
     private var playback = Playback(isPlaying = false, isBuffering = false, positionMs = 0L, durationMs = 0L)
     private var lastSavedPositionMs = Long.MIN_VALUE
+    private var promptShowing = false
 
     /** Called from Application.onCreate: mirrors both players into the car session. */
     fun startObserving(context: Context) {
@@ -226,7 +221,7 @@ object FlowCarMediaSession {
                 .setMediaId(LAST_PLAYED_MEDIA_ID)
                 .setTitle(title)
                 .setSubtitle(subtitle)
-                .setIconUri(artworkContentUri(context))
+                .setIconUri(carArtworkUri(context, artworkFile(context)))
                 .build()
         return MediaBrowser.MediaItem(description, MediaBrowser.MediaItem.FLAG_PLAYABLE)
     }
@@ -301,7 +296,29 @@ object FlowCarMediaSession {
                 recordCommand("previous")
                 if (item?.kind == Kind.MUSIC) EnhancedMusicPlayerManager.player?.seekToPrevious()
             }
+
+            override fun onCustomAction(
+                action: String,
+                extras: Bundle?,
+            ) {
+                if (action == FlowCarMediaPolicy.SKIP_FORWARD_ACTION) handleSkipForward()
+            }
         }
+
+    /** Moves a loaded video's position only: it never starts playback. */
+    private fun handleSkipForward() {
+        val ctx = appContext ?: return
+        recordCommand("forward 30 s")
+        val player = EnhancedPlayerManager.getInstance().getPlayer()
+        if (item?.kind != Kind.VIDEO || player == null || player.mediaItemCount == 0) {
+            showOpenAppPrompt(ctx)
+            return
+        }
+        // A finished video can still be set to play, and a seek would resume it with the app off screen.
+        if (!appOnScreen()) player.pause()
+        val durationMs = player.duration.takeIf { it > 0L } ?: playback.durationMs
+        player.seekTo(FlowCarMediaPolicy.skipTarget(player.currentPosition, durationMs))
+    }
 
     private fun pauseCurrent() {
         when (item?.kind) {
@@ -345,7 +362,7 @@ object FlowCarMediaSession {
         if (!onScreen) {
             val result =
                 when (action) {
-                    CarPlayAction.OPEN_APP_PROMPT -> "open-app prompt shown"
+                    CarPlayAction.OPEN_APP_PROMPT -> "open-app prompt shown in title"
                     CarPlayAction.RESUME_MUSIC -> "music resumed from saved queue"
                     CarPlayAction.PLAY -> "${kind?.name?.lowercase(Locale.US) ?: "item"} played"
                 }
@@ -374,13 +391,42 @@ object FlowCarMediaSession {
 
     /**
      * Video can only play inside the app, and Android blocks a background app from opening its own
-     * activity. Following the AAOS media error guidance, show a message with an "Open Flow" button
-     * whose PendingIntent the car UI launches, then fall back to the paused card.
+     * activity, so the title says to open Flow for a moment. Google's launcher also gets a media error
+     * with an "Open Flow" button whose PendingIntent it launches; other home apps keep the paused card.
      */
     private fun showOpenAppPrompt(context: Context) {
         val mediaSession = get(context)
-        val pendingIntent = launchPendingIntent(context, 1) ?: return
         val appName = context.applicationInfo.loadLabel(context.packageManager).toString()
+        // The flag is raised afterwards, or publishing the paused state would put the real title straight back.
+        promptShowing = false
+        publishCard(
+            context,
+            FlowCarMediaPolicy.promptText(context.getString(R.string.aaos_car_media_open_app_title, appName), appName, item?.title),
+        )
+        when (FlowCarMediaPolicy.promptStyle(FlowCarMediaServices.homePackage(context))) {
+            CarPromptStyle.ERROR_AND_TITLE -> publishOpenAppError(context, mediaSession, appName)
+            CarPromptStyle.TITLE_ONLY -> publishPlaybackState(context)
+        }
+        promptShowing = true
+        // Set last: publishPlaybackState cancels the timer.
+        mainHandler.removeCallbacksAndMessages(promptToken)
+        mainHandler.postAtTime(
+            {
+                if (promptShowing || mediaSession.controller.playbackState?.state == PlaybackState.STATE_ERROR) {
+                    publishPlaybackState(context)
+                }
+            },
+            promptToken,
+            SystemClock.uptimeMillis() + OPEN_APP_PROMPT_MS,
+        )
+    }
+
+    private fun publishOpenAppError(
+        context: Context,
+        mediaSession: MediaSession,
+        appName: String,
+    ) {
+        val pendingIntent = launchPendingIntent(context, 1) ?: return
         mediaSession.setPlaybackState(
             PlaybackState
                 .Builder()
@@ -394,25 +440,26 @@ object FlowCarMediaSession {
                     },
                 ).build(),
         )
-        mainHandler.removeCallbacksAndMessages(promptToken)
-        mainHandler.postAtTime(
-            {
-                if (mediaSession.controller.playbackState?.state == PlaybackState.STATE_ERROR) publishPlaybackState(context)
-            },
-            promptToken,
-            SystemClock.uptimeMillis() + OPEN_APP_PROMPT_MS,
-        )
     }
 
     private fun publishMetadata(context: Context) {
+        promptShowing = false
         val current = item ?: return
-        val text =
+        publishCard(
+            context,
             FlowCarMediaPolicy.cardText(
                 title = current.title,
                 subtitle = current.subtitle,
                 savedTitle = prefs(context).getString(KEY_TITLE, null),
                 appName = context.applicationInfo.loadLabel(context.packageManager).toString(),
-            )
+            ),
+        )
+    }
+
+    private fun publishCard(
+        context: Context,
+        text: CarCardText,
+    ) {
         val builder =
             MediaMetadata
                 .Builder()
@@ -423,7 +470,7 @@ object FlowCarMediaSession {
                 .putString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE, text.subtitle)
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, text.album)
         // AAOS only shows artwork from a local content:// URI, so the saved image is served by FlowCarMediaArtworkProvider.
-        val artwork = artworkContentUri(context)
+        val artwork = carArtworkUri(context, artworkFile(context))
         artwork?.toString()?.let { uri ->
             builder.putString(MediaMetadata.METADATA_KEY_ART_URI, uri)
             builder.putString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI, uri)
@@ -448,6 +495,7 @@ object FlowCarMediaSession {
     }
 
     private fun publishPlaybackState(context: Context) {
+        if (promptShowing) publishMetadata(context)
         val current = playback
         val state =
             when {
@@ -457,14 +505,23 @@ object FlowCarMediaSession {
             }
         val actions = FlowCarMediaPolicy.carActions(item?.kind)
         mainHandler.removeCallbacksAndMessages(promptToken)
-        get(context).setPlaybackState(
+        val builder =
             PlaybackState
                 .Builder()
                 .setActions(actions)
                 .setActiveQueueItemId(QUEUE_ITEM_ID)
                 .setState(state, current.positionMs.coerceAtLeast(0L), if (current.isPlaying) 1f else 0f, SystemClock.elapsedRealtime())
-                .build(),
-        )
+        if (FlowCarMediaPolicy.offersSkipForward(item?.kind)) {
+            builder.addCustomAction(
+                PlaybackState.CustomAction
+                    .Builder(
+                        FlowCarMediaPolicy.SKIP_FORWARD_ACTION,
+                        context.getString(R.string.aaos_car_media_skip_forward),
+                        R.drawable.ic_car_forward_30,
+                    ).build(),
+            )
+        }
+        get(context).setPlaybackState(builder.build())
     }
 
     private fun saveItem(
@@ -508,46 +565,12 @@ object FlowCarMediaSession {
     ) {
         if (url.isNullOrBlank()) return
         CoroutineScope(Dispatchers.IO).launch {
-            val bitmap = runCatching { downloadArtwork(url) }.getOrNull() ?: return@launch
+            val bitmap = runCatching { downloadCarArtwork(url) }.getOrNull() ?: return@launch
             runCatching { FileOutputStream(artworkFile(context)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             withContext(Dispatchers.Main) {
                 if (item?.artworkUrl == url) publishMetadata(context)
             }
         }
-    }
-
-    private fun downloadArtwork(url: String): Bitmap? {
-        val connection =
-            (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000
-                readTimeout = 15_000
-                instanceFollowRedirects = true
-            }
-        return try {
-            if (connection.responseCode !in 200..299) return null
-            val bytes = connection.inputStream.use { it.readBytes() }
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            var sampleSize = 1
-            while (bounds.outWidth / sampleSize > MAX_ARTWORK_EDGE_PX || bounds.outHeight / sampleSize > MAX_ARTWORK_EDGE_PX) {
-                sampleSize *= 2
-            }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sampleSize })
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    /** content:// URI of the saved artwork; the path changes with the image so the car does not show a stale cached one. */
-    private fun artworkContentUri(context: Context): Uri? {
-        val file = artworkFile(context)
-        if (!file.exists()) return null
-        return Uri
-            .Builder()
-            .scheme(ContentResolver.SCHEME_CONTENT)
-            .authority(context.packageName + ".carmediaart")
-            .appendPath("artwork-${file.lastModified()}.png")
-            .build()
     }
 
     internal fun artworkFileForProvider(context: Context): File = artworkFile(context)

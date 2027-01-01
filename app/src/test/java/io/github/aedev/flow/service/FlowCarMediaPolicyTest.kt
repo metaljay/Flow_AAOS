@@ -1,5 +1,6 @@
 package io.github.aedev.flow.service
 
+import android.media.session.PlaybackState
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -87,12 +88,63 @@ class FlowCarMediaPolicyTest {
         assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(music))).isEqualTo("play/pause, previous, next")
         assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(video))).isEqualTo("play/pause")
         assertThat(FlowCarMediaPolicy.buttonNames(FlowCarMediaPolicy.carActions(null))).isEqualTo("play/pause")
-        assertThat(FlowCarMediaPolicy.carActions(music) and android.media.session.PlaybackState.ACTION_STOP).isEqualTo(0L)
+        assertThat(FlowCarMediaPolicy.carActions(music) and PlaybackState.ACTION_STOP).isEqualTo(0L)
     }
 
     @Test
     fun `button names list stop when it is offered`() {
-        assertThat(FlowCarMediaPolicy.buttonNames(android.media.session.PlaybackState.ACTION_STOP)).isEqualTo("stop")
+        assertThat(FlowCarMediaPolicy.buttonNames(PlaybackState.ACTION_STOP)).isEqualTo("stop")
         assertThat(FlowCarMediaPolicy.buttonNames(0L)).isEqualTo("none")
+    }
+
+    @Test
+    fun `a video offers the extra skip forward button and still no standard next`() {
+        assertThat(FlowCarMediaPolicy.offersSkipForward(video)).isTrue()
+        assertThat(FlowCarMediaPolicy.carActions(video) and PlaybackState.ACTION_SKIP_TO_NEXT).isEqualTo(0L)
+    }
+
+    @Test
+    fun `a song keeps next and previous and has no extra button`() {
+        assertThat(FlowCarMediaPolicy.offersSkipForward(music)).isFalse()
+        assertThat(FlowCarMediaPolicy.carActions(music) and PlaybackState.ACTION_SKIP_TO_NEXT).isNotEqualTo(0L)
+        assertThat(FlowCarMediaPolicy.carActions(music) and PlaybackState.ACTION_SKIP_TO_PREVIOUS).isNotEqualTo(0L)
+    }
+
+    @Test
+    fun `with nothing saved there is no extra button`() {
+        assertThat(FlowCarMediaPolicy.offersSkipForward(null)).isFalse()
+    }
+
+    @Test
+    fun `skip forward adds 30 seconds and stops just short of the end`() {
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 10_000L, durationMs = 600_000L)).isEqualTo(40_000L)
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 590_000L, durationMs = 600_000L)).isEqualTo(599_000L)
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 600_000L, durationMs = 600_000L)).isEqualTo(599_000L)
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 0L, durationMs = 500L)).isEqualTo(0L)
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = 590_000L, durationMs = 0L)).isEqualTo(620_000L)
+        assertThat(FlowCarMediaPolicy.skipTarget(positionMs = -60_000L, durationMs = 0L)).isEqualTo(0L)
+    }
+
+    @Test
+    fun `the open app prompt puts the item's name under it, or the app's when blank`() {
+        val named = FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", "A video")
+        assertThat(named).isEqualTo(CarCardText(title = "Open Flow to continue", subtitle = "A video", album = "A video"))
+        assertThat(FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", " ").subtitle).isEqualTo("Flow")
+        assertThat(FlowCarMediaPolicy.promptText("Open Flow to continue", "Flow", null).album).isEqualTo("Flow")
+    }
+
+    @Test
+    fun `only Google's launcher also gets the error with its button`() {
+        assertThat(FlowCarMediaPolicy.promptStyle("com.android.car.carlauncher")).isEqualTo(CarPromptStyle.ERROR_AND_TITLE)
+        assertThat(FlowCarMediaPolicy.promptStyle("com.example.launcher")).isEqualTo(CarPromptStyle.TITLE_ONLY)
+        assertThat(FlowCarMediaPolicy.promptStyle(null)).isEqualTo(CarPromptStyle.TITLE_ONLY)
+    }
+
+    @Test
+    fun `button names include the extra button only when it is sent`() {
+        val actions = FlowCarMediaPolicy.carActions(video)
+        assertThat(FlowCarMediaPolicy.buttonNames(actions, extra = true)).isEqualTo("play/pause, extra: forward 30 s")
+        assertThat(FlowCarMediaPolicy.buttonNames(actions, extra = false)).isEqualTo("play/pause")
+        assertThat(FlowCarMediaPolicy.buttonNames(0L, extra = true)).isEqualTo("extra: forward 30 s")
     }
 }

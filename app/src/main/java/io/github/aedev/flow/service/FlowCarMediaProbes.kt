@@ -162,7 +162,15 @@ internal object FlowCarMediaProbes {
                 else -> "state $code"
             }
         val queue = if (controller.queue.isNullOrEmpty()) "no" else "yes"
-        val buttons = FlowCarMediaPolicy.buttonNames(controller.playbackState?.actions ?: 0L)
+        val buttons =
+            FlowCarMediaPolicy.buttonNames(
+                actions = controller.playbackState?.actions ?: 0L,
+                extra =
+                    controller.playbackState
+                        ?.customActions
+                        .orEmpty()
+                        .any { it.action == FlowCarMediaPolicy.SKIP_FORWARD_ACTION },
+            )
         return "title \"${FlowCarMediaPolicy.preview(title)}\", subtitle ${if (subtitle.isNullOrBlank()) "no" else "yes"}, " +
             "picture $picture, state $state, queue $queue, buttons: $buttons"
     }
